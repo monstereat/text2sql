@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f2">
+  <title>问数 · Text2SQL</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f4f5f2;
+      --surface: #fff;
+      --ink: #18221f;
+      --muted: #7b8580;
+      --line: #e5e9e5;
+      --accent: #146b58;
+      --accent-soft: #e8f3ee;
+      --danger: #a83f35;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.55 var(--sans); }
+    button, textarea { font: inherit; }
+    button { color: inherit; }
+    .shell { min-height: 100vh; }
+    .topbar { height: 68px; padding: 0 34px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.72); }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 16px; font-weight: 700; letter-spacing: -.03em; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: white; display: grid; place-items: center; font: 700 15px/1 var(--mono); }
+    .top-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #3d9b70; box-shadow: 0 0 0 3px #e6f2e9; }
+    .workspace { display: grid; grid-template-columns: 245px minmax(0,1fr); max-width: 1440px; min-height: calc(100vh - 68px); margin: 0 auto; }
+    .sidebar { padding: 27px 17px 28px 25px; border-right: 1px solid var(--line); }
+    .side-label { padding: 0 10px; margin: 8px 0 12px; color: #929b96; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+    .new-query { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border: 1px solid #dce3de; border-radius: 7px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: border-color .18s, transform .18s; }
+    .new-query:hover { border-color: #9ab9ad; transform: translateY(-1px); }
+    .examples { display: grid; gap: 4px; }
+    .saved-view-section { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+    .saved-view-label { flex: 0 0 auto; color: #89928d; font-size: 11px; }
+    .saved-view-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .saved-view-link { padding: 6px 10px; border: 1px solid #e1e6e1; border-radius: 99px; background: rgba(255,255,255,.65); color: #52605a; cursor: pointer; font-size: 11px; }
+    .saved-view-link:hover, .saved-view-link.active { border-color: #abc6ba; background: #fff; color: #285d4a; }
+    .example { width: 100%; padding: 9px 10px; border: 0; border-radius: 6px; background: transparent; color: #4f5b55; text-align: left; font-size: 12px; line-height: 1.5; cursor: pointer; }
+    .example:hover { background: #e9ede8; color: var(--ink); }
+    .history { display: grid; gap: 3px; }
+    .history-item { width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer; }
+    .history-item:hover { background: #e9ede8; }
+    .history-question { display: block; overflow: hidden; color: #4f5b55; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .history-time { display: block; margin-top: 2px; color: #9aa29d; font-size: 10px; }
+    .history-empty { padding: 4px 10px; color: #9aa29d; font-size: 12px; }
+    .main { min-width: 0; padding: 51px clamp(22px, 5.5vw, 82px) 70px; }
+    .content { max-width: 850px; margin: 0 auto; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { width: 17px; height: 1px; background: var(--accent); content: ""; }
+    h1 { margin: 12px 0 6px; font-size: clamp(27px, 3.5vw, 38px); line-height: 1.2; letter-spacing: -.055em; font-weight: 650; }
+    .intro { margin: 0; color: var(--muted); font-size: 14px; }
+    .composer { position: relative; margin-top: 29px; padding: 14px; border: 1px solid #dfe5df; border-radius: 10px; background: var(--surface); box-shadow: 0 7px 24px rgba(33,53,43,.035); transition: border-color .2s, box-shadow .2s; }
+    .composer:focus-within { border-color: #9ab9ad; box-shadow: 0 0 0 3px rgba(20,107,88,.07); }
+    textarea { display: block; width: 100%; min-height: 78px; resize: vertical; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 15px; }
+    textarea::placeholder { color: #a1aaa5; }
+    .composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid #f0f2ef; }
+    .composer-hint { color: #9aa29d; font-size: 11px; }
+    .primary { display: inline-flex; min-width: 102px; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border: 0; border-radius: 6px; background: var(--accent); color: white; font-size: 12px; font-weight: 650; cursor: pointer; transition: background .18s, transform .18s; }
+    .primary:hover:not(:disabled) { background: #0c5948; transform: translateY(-1px); }
+    .primary:disabled { opacity: .58; cursor: wait; }
+    .suggestion-label { margin: 22px 0 9px; color: #89928d; font-size: 11px; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .suggestion { padding: 7px 10px; border: 1px solid #e1e6e1; border-radius: 99px; background: rgba(255,255,255,.56); color: #52605a; font-size: 11px; cursor: pointer; transition: border-color .18s, background .18s; }
+    .suggestion:hover { border-color: #abc6ba; background: white; }
+    .result-wrap { margin-top: 32px; }
+    .empty { min-height: 188px; display: grid; place-items: center; border: 1px dashed #dce2dc; border-radius: 9px; color: #909a94; text-align: center; }
+    .empty-inner { padding: 28px 15px; }
+    .empty-mark { margin-bottom: 8px; color: #b2bcb6; font: 24px/1 var(--mono); }
+    .empty-title { color: #68736d; font-size: 13px; font-weight: 600; }
+    .empty-note { margin-top: 4px; font-size: 11px; }
+    .notice { margin-bottom: 13px; padding: 12px 14px; border: 1px solid #eadcba; border-radius: 7px; background: #fffaf0; color: #6f5930; font-size: 13px; }
+    .error { border-color: #efd1cd; background: #fff5f3; color: var(--danger); }
+    .result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 13px; }
+    .result-title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+    .result-step { margin-top: 14px; padding: 15px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .step-error { color: #9a5145; }
+    .result-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 5px; color: #87918b; font-size: 11px; }
+    .mode { padding: 2px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 650; }
+    .summary { margin: 12px 0; padding: 12px 14px; border: 1px solid #e5ebe5; border-radius: 7px; background: #fafbf9; color: #45534c; font-size: 13px; }
+    .evidence-box { margin: 12px 0; border: 1px solid #dfe7e1; border-radius: 7px; background: #fbfdfb; color: #526057; font-size: 11px; }
+    .evidence-box summary { padding: 10px 13px; cursor: pointer; font-weight: 650; }
+    .evidence-content { padding: 0 13px 12px; }
+    .evidence-content p { margin: 6px 0; }
+    .evidence-checks { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+    .evidence-check { color: #9a5145; }
+    .evidence-check.pass { color: #287052; }
+    .insights-section { margin-top: 15px; padding: 15px; border: 1px solid #dce7df; border-radius: 8px; background: #f9fcf9; }
+    .insights-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .insights-title { color: #2e5444; font-size: 13px; font-weight: 700; }
+    .insights-state { color: #77867d; font-size: 10px; }
+    .insights-summary { color: #4d5b52; font-size: 12px; }
+    .recommendation { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5ece6; }
+    .recommendation-title { margin: 0 0 6px; color: #27352d; font-size: 12px; font-weight: 650; }
+    .recommendation p { margin: 5px 0 0; color: #5b675f; font-size: 11px; }
+    .recommendation strong { color: #3f5147; font-weight: 650; }
+    .insight-gaps { margin: 8px 0 0; padding-left: 17px; color: #78847c; font-size: 10px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin: 17px 0 8px; color: #68746d; font-size: 11px; font-weight: 650; }
+    .chart-actions { display: flex; align-items: center; gap: 9px; }
+    .copy-btn { padding: 4px 8px; border: 1px solid #e2e6e2; border-radius: 4px; background: white; color: #68746d; font-size: 10px; cursor: pointer; }
+    .copy-btn:hover { border-color: #adc1b7; }
+    .copy-btn:disabled { color: #a1aaa4; cursor: wait; }
+    pre { overflow: auto; margin: 0; padding: 13px 14px; border-radius: 7px; background: #1f2925; color: #d8e3dc; font: 11px/1.65 var(--mono); white-space: pre-wrap; word-break: break-word; }
+    .table-wrap { overflow: auto; max-height: 390px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid #edf0ed; text-align: left; }
+    th { position: sticky; top: 0; z-index: 1; background: #f8faf8; color: #637068; font-size: 10px; font-weight: 650; }
+    td { color: #3e4943; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fbfcfa; }
+    .chart-box { padding: 15px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+    .chart-title { margin-bottom: 12px; color: #65726a; font-size: 11px; font-weight: 600; }
+    .chart-canvas { width: 100%; height: 320px; }
+    .saved-view-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: #fafbf9; }
+    .saved-view-control { display: grid; gap: 4px; color: #68746d; font-size: 10px; }
+    .saved-view-control input, .saved-view-control select { min-width: 125px; padding: 7px 8px; border: 1px solid #dfe5df; border-radius: 5px; background: #fff; color: #3e4943; font: inherit; }
+    .saved-view-date-note { align-self: center; color: #87918b; font-size: 10px; }
+    .saved-view-filter-hint { align-self: center; color: #87918b; font-size: 10px; }
+    .saved-view-save-help { margin: 8px 0 0; color: #78847c; font-size: 11px; line-height: 1.6; }
+    .saved-view-save-dialog textarea { width: 100%; min-height: 86px; padding: 9px; border: 1px solid #dfe5df; border-radius: 5px; font: inherit; resize: vertical; }
+    .saved-view-dsl-preview { max-height: 220px; overflow: auto; margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: #f7f9f6; }
+    .saved-view-dsl-preview pre { max-height: 130px; overflow: auto; margin: 8px 0 0; padding: 8px; background: #eef1ed; font-size: 10px; }
+    .saved-view-filter-group { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; padding: 9px; border: 1px solid #e4e9e3; border-radius: 6px; }
+    .saved-view-filter-group legend { padding: 0 4px; color: #68746d; font-size: 10px; }
+    .saved-view-pager { display: flex; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 10px; color: #78847c; font-size: 11px; }
+    .saved-view-save-dialog { width: min(420px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+    .saved-view-save-dialog::backdrop { background: #17221d88; }
+    .dialog-title { margin: 0 0 14px; font-size: 16px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 15px; }
+    .chart-fallback { padding: 18px; color: #78847c; font-size: 12px; text-align: center; }
+    .footnote { margin-top: 12px; color: #99a19c; font-size: 10px; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid #4b987d; outline-offset: 2px; }
+    @media (max-width: 760px) {
+      .topbar { height: 58px; padding: 0 18px; }
+      .workspace { display: block; min-height: calc(100vh - 58px); }
+      .sidebar { display: none; }
+      .main { padding: 39px 18px 48px; }
+      .intro { font-size: 13px; }
+      .saved-view-section { align-items: flex-start; flex-direction: column; gap: 6px; }
+      .result-head { display: block; }
+      .mode { display: inline-block; margin-top: 8px; }
+      .chart-canvas { height: 260px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">Q</span><span>问数</span></div>
+      <div class="top-meta"><span class="status-dot"></span><span>本地数据工作台</span></div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar" aria-label="查询导航">
+        <button class="new-query" id="new-query" type="button"><span aria-hidden="true">＋</span> 新建查询</button>
+        <div class="side-label" style="margin-top:30px">试试这样问</div>
+        <div class="examples" id="examples"><div class="history-empty">正在加载示例…</div></div>
+        <div class="side-label" style="margin-top:30px">最近查询</div>
+        <div class="history" id="history"><div class="history-empty">暂无查询记录</div></div>
+      </aside>
+      <main class="main">
+        <div class="content">
+          <div class="eyebrow">TEXT TO SQL · DATA WORKSPACE</div>
+          <h1>用一句话，找到数据答案。</h1>
+          <p class="intro">直接提问，查看查询结果与 SQL。需要经营建议时，在问题里注明“给出营销建议”。</p>
+          <div class="saved-view-section"><span class="saved-view-label">常用数据视图</span><nav class="saved-view-tabs" id="saved-views" aria-label="常用数据视图"><span class="history-empty">暂无已保存视图</span></nav></div>
+          <form class="composer" id="query-form">
+            <textarea id="question" maxlength="2000" placeholder="例如：各城市的客户数量是多少？" aria-label="输入数据问题"></textarea>
+            <div class="composer-footer">
+              <span class="composer-hint" id="session-hint">支持自然语言提问 · 最多返回 200 行</span>
+              <button class="primary" id="submit" type="submit"><span id="submit-label">查询数据</span><span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+          <div class="suggestion-label">你可以从这些问题开始</div>
+          <div class="suggestions" id="suggestions"></div>
+          <section class="result-wrap" id="result" aria-live="polite">
+            <div class="empty"><div class="empty-inner"><div class="empty-mark">⌕</div><div class="empty-title">答案会显示在这里</div><div class="empty-note">提交问题后，可查看摘要、SQL 和明细数据</div></div></div>
+          </section>
+          <div class="footnote">查询使用只读执行保护 · 数据由当前连接的数据库提供</div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <dialog class="saved-view-save-dialog" id="save-view-dialog">
+    <form id="save-view-form">
+      <h2 class="dialog-title">保存为常用数据视图</h2>
+      <label class="saved-view-control" for="saved-view-name">标签名称<input id="saved-view-name" maxlength="40" required placeholder="例如：各城市营收趋势"></label>
+      <label class="saved-view-control" for="saved-view-filter-description">可筛选字段<textarea id="saved-view-filter-description" maxlength="1000" required placeholder="例如：可按城市筛选，并按订单数筛选"></textarea></label>
+      <p class="saved-view-save-help">用自然语言描述标签需要提供的筛选项。字段必须出现在本次查询结果中，系统会解析并固化为 DSL 配置。</p>
+      <div class="saved-view-dsl-preview" id="saved-view-dsl-preview" hidden></div>
+      <p class="insights-state" id="saved-view-error" role="alert"></p>
+      <div class="dialog-actions"><button class="copy-btn" type="button" id="cancel-save-view">取消</button><button class="copy-btn" type="button" id="preview-view-dsl">解析并预览</button><button class="primary" type="submit" id="confirm-save-view" disabled>确认并保存</button></div>
+    </form>
+  </dialog>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const form = $("#query-form");
+    const questionInput = $("#question");
+    const submitButton = $("#submit");
+    const result = $("#result");
+    let sessionId = null;
+    let latestSql = "";
+    let analysisRequestedInSession = false;
+    const chartInstances = new Map();
+    const savedViewDrafts = new Map();
+    let excelSheets = [];
+    let savedViews = [];
+    let activeSavedView = null;
+    let savedViewState = null;
+    let savedViewData = null;
+    let columnLabels = {};
+    const fallbackColumnLabels = {
+      amount: "金额", revenue: "营收", city: "城市", name: "名称", id: "编号",
+      customer: "客户", customers: "客户", order: "订单", orders: "订单",
+      count: "数量", paid: "已支付", refunded: "已退款", status: "状态",
+      created: "创建", updated: "更新", at: "时间", time: "时间", date: "日期",
+      total: "总计", average: "平均", avg: "平均", rate: "比率", quantity: "数量",
+      price: "单价", product: "商品", region: "地区", sku: "商品编码",
+    };
+    let chartLoader = null;
+    window.addEventListener("resize", () => chartInstances.forEach((instance) => instance.resize()));
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, { headers: { "Content-Type": "application/json", ...(options.headers || {}) }, ...options });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || `请求失败（${response.status}）`);
+      return data;
+    }
+
+    function showError(message) {
+      disposeChart();
+      const keyError = message.includes("LLM_API_KEY");
+      result.innerHTML = `<div class="notice error"><strong>查询没有完成</strong><br>${escapeHtml(message)}${keyError ? "<br>请在项目根目录的 .env 配置 DeepSeek，再重启服务。" : ""}</div>`;
+    }
+
+    function disposeChart() {
+      chartInstances.forEach((instance) => instance.dispose());
+      chartInstances.clear();
+    }
+
+    function renderExamples(items) {
+      const samples = (items || []).map((item) => item.example || item.description).filter(Boolean).slice(0, 5);
+      const fallback = ["已支付订单总数是多少？", "已支付订单金额总和是多少？", "订单总数是多少？"];
+      const choices = samples.length ? samples : fallback;
+      $("#examples").innerHTML = choices.slice(0, 4).map((text) => `<button class="example" type="button" data-question="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join("");
+      $("#suggestions").innerHTML = choices.slice(0, 3).map((text) => `<button class="suggestion" type="button" data-question="${escapeHtml(text)}">${escapeHtml(text)}</button>`).join("");
+    }
+
+    async function loadCatalog() {
+      try {
+        const data = await api("/api/v1/catalog");
+        buildColumnLabels(data.semantic || {}, data.registry || {});
+        renderExamples(data.registry?.templates || []);
+      } catch {
+        renderExamples([]);
+      }
+    }
+
+    function buildColumnLabels(semantic, registry) {
+      const labels = {};
+      const shortLabels = new Map();
+      (semantic.dimensions || []).forEach((item) => {
+        if (!item.field || !item.label) return;
+        labels[item.field] = item.label;
+        const suffix = item.field.split(".").at(-1);
+        if (shortLabels.has(suffix) && shortLabels.get(suffix) !== item.label) shortLabels.set(suffix, null);
+        else if (!shortLabels.has(suffix)) shortLabels.set(suffix, item.label);
+      });
+      [...(semantic.metrics || []), ...(registry.metrics || [])].forEach((item) => {
+        const label = item.label || item.description;
+        if (item.name && label) labels[item.name] = label;
+      });
+      shortLabels.forEach((label, field) => { if (label) labels[field] = label; });
+      columnLabels = labels;
+    }
+
+    function displayColumn(column) {
+      if (columnLabels[column]) return columnLabels[column];
+      const field = String(column).split(".").at(-1);
+      if (columnLabels[field]) return columnLabels[field];
+      const words = field.split(/[_\s]+/).filter(Boolean);
+      if (words.length && words.every((word) => fallbackColumnLabels[word.toLowerCase()])) {
+        return words.map((word) => fallbackColumnLabels[word.toLowerCase()]).join("");
+      }
+      return column;
+    }
+
+    function labelsForColumns(columns) {
+      return Object.fromEntries(columns.map((column) => [column, displayColumn(column)]));
+    }
+
+    function setLoading(loading, analysisRequested = false) {
+      submitButton.disabled = loading;
+      $("#submit-label").textContent = loading ? (analysisRequested ? "查询与分析中…" : "查询中…") : "查询数据";
+    }
+
+    function asksBusinessAdvice(text) {
+      if (/(?:sql|查询|数据库)(?:性能|执行计划|索引)?优化/i.test(text)) return false;
+      return /营销.{0,12}(建议|策略|方案)|经营建议|经营策略|业务建议|运营建议|运营策略|数据优化建议|数据优化策略|优化建议|优化策略|优化方案|增长建议|提出.{0,8}(建议|策略|方案)|给.{0,8}(建议|策略|方案)|如何(提升|改进|优化)|怎么(提升|改进|优化)|recommend(?:ations?)?|marketing (?:advice|strategy)|business (?:insights?|strategy)/i.test(text);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = questionInput.value.trim();
+      if (!question || submitButton.disabled) return;
+      activeSavedView = null;
+      void loadSavedViews();
+      const analysisRequested = analysisRequestedInSession || asksBusinessAdvice(question);
+      analysisRequestedInSession = analysisRequested;
+      setLoading(true, analysisRequested);
+      disposeChart();
+      result.innerHTML = `<div class="notice">${analysisRequested ? "正在查询数据并生成建议…" : "正在理解问题并安全查询数据…"}</div>`;
+      try {
+        const payload = { question, max_rows: 200 };
+        if (sessionId) payload.session_id = sessionId;
+        const data = await api("/api/v1/query", { method: "POST", body: JSON.stringify(payload) });
+        sessionId = data.session_id || sessionId;
+        $("#session-hint").textContent = data.status === "clarification_required" ? "请在上方补充条件，继续当前对话" : "支持自然语言提问 · 最多返回 200 行";
+        renderResult(data);
+        loadHistory();
+      } catch (error) {
+        showError(error.message || "请求失败，请稍后重试。");
+      } finally {
+        setLoading(false);
+        questionInput.focus();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      const savedViewButton = event.target.closest("[data-saved-view-id]");
+      if (savedViewButton) {
+        const view = savedViews.find((item) => item.id === savedViewButton.dataset.savedViewId);
+        if (view) openSavedView(view);
+      }
+      const suggestion = event.target.closest("[data-question]");
+      if (suggestion) {
+        questionInput.value = suggestion.dataset.question;
+        questionInput.focus();
+      }
+      const copyButton = event.target.closest("[data-copy-sql]");
+      if (copyButton) {
+        const sql = copyButton.dataset.copySql === "first" ? latestSql : copyButton.closest(".result-step")?.querySelector("pre code")?.textContent || "";
+        navigator.clipboard?.writeText(sql).then(() => { copyButton.textContent = "已复制"; setTimeout(() => { if (copyButton.isConnected) copyButton.textContent = "复制 SQL"; }, 1200); });
+      }
+      const downloadButton = event.target.closest("[data-download-chart]");
+      if (downloadButton) {
+        const chartId = `result-chart-${downloadButton.dataset.downloadChart}`;
+        const chartInstance = chartInstances.get(chartId);
+        if (!chartInstance) return;
+        const safeName = (downloadButton.dataset.chartTitle || `图表${Number(downloadButton.dataset.downloadChart) + 1}`)
+          .replace(/[\\/:*?"<>|]/g, "_").trim() || "查询图表";
+        const link = document.createElement("a");
+        link.href = chartInstance.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
+        link.download = `${safeName}.png`;
+        link.click();
+      }
+      const saveViewButton = event.target.closest("[data-save-view]");
+      if (saveViewButton) {
+        const draft = savedViewDrafts.get(Number(saveViewButton.dataset.saveView));
+        if (!draft) return;
+        const dialog = $("#save-view-dialog");
+        dialog.dataset.draftIndex = saveViewButton.dataset.saveView;
+        $("#saved-view-name").value = draft.question.slice(0, 40);
+        $("#saved-view-filter-description").value = "";
+        $("#saved-view-error").textContent = "";
+        $("#saved-view-dsl-preview").hidden = true;
+        $("#saved-view-dsl-preview").innerHTML = "";
+        delete dialog.dataset.filterDsl;
+        $("#confirm-save-view").disabled = true;
+        dialog.showModal();
+      }
+      const excelButton = event.target.closest("[data-export-excel]");
+      if (excelButton) void downloadExcel(excelButton);
+      const pageButton = event.target.closest("[data-saved-page]");
+      if (pageButton && activeSavedView && savedViewState) {
+        void runSavedView(activeSavedView, Number(pageButton.dataset.savedPage));
+      }
+    });
+
+    $("#cancel-save-view").addEventListener("click", () => $("#save-view-dialog").close());
+    $("#saved-view-filter-description").addEventListener("input", () => {
+      const dialog = $("#save-view-dialog");
+      delete dialog.dataset.filterDsl;
+      $("#confirm-save-view").disabled = true;
+      $("#saved-view-dsl-preview").hidden = true;
+    });
+    $("#preview-view-dsl").addEventListener("click", async (event) => {
+      const dialog = $("#save-view-dialog");
+      const draft = savedViewDrafts.get(Number(dialog.dataset.draftIndex));
+      const button = event.currentTarget;
+      if (!draft) return;
+      button.disabled = true;
+      $("#saved-view-error").textContent = "";
+      try {
+        const data = await api("/api/v1/saved-views/filter-preview", {
+          method: "POST",
+          body: JSON.stringify({
+            question: draft.question,
+            sql: draft.sql,
+            query_spec: draft.query_spec,
+            filter_description: $("#saved-view-filter-description").value.trim(),
+          }),
+        });
+        dialog.dataset.filterDsl = JSON.stringify(data.filter_dsl);
+        const items = data.filter_dsl.filters.map((item) => `<li>${escapeHtml(item.label)} → ${escapeHtml(item.field)}（${escapeHtml(item.kind)}；${item.operators.map((operator) => escapeHtml(operator)).join("、")}）</li>`).join("");
+        $("#saved-view-dsl-preview").innerHTML = `<strong>识别到 ${data.filter_dsl.filters.length} 个筛选字段</strong><ul>${items}</ul><details><summary>查看 DSL</summary><pre><code>${escapeHtml(JSON.stringify(data.filter_dsl, null, 2))}</code></pre></details>`;
+        $("#saved-view-dsl-preview").hidden = false;
+        $("#confirm-save-view").disabled = false;
+      } catch (error) {
+        $("#saved-view-error").textContent = error.message || "筛选配置解析失败。";
+      } finally {
+        button.disabled = false;
+      }
+    });
+    $("#save-view-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const dialog = $("#save-view-dialog");
+      const draft = savedViewDrafts.get(Number(dialog.dataset.draftIndex));
+      const button = $("#confirm-save-view");
+      if (!draft) return;
+      if (!dialog.dataset.filterDsl) {
+        $("#saved-view-error").textContent = "请先解析并确认筛选配置。";
+        return;
+      }
+      button.disabled = true;
+      try {
+        const saved = await api("/api/v1/saved-views", {
+          method: "POST",
+          body: JSON.stringify({
+            ...draft,
+            name: $("#saved-view-name").value.trim(),
+            filter_description: $("#saved-view-filter-description").value.trim(),
+            filter_dsl: JSON.parse(dialog.dataset.filterDsl),
+          }),
+        });
+        dialog.close();
+        await loadSavedViews();
+        openSavedView(savedViews.find((item) => item.id === saved.id) || saved);
+      } catch (error) {
+        $("#saved-view-error").textContent = error.message || "保存失败，请重试。";
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    function applySavedViewFilters() {
+      if (!savedViewState) return;
+      savedViewState.search = $("#saved-search").value.trim();
+      savedViewState.sortBy = $("#saved-sort-field").value;
+      savedViewState.sortDirection = $("#saved-sort-direction").value;
+      savedViewState.filters = {};
+      savedViewState.filterFields.forEach((definition, index) => {
+        savedViewState.filters[definition.field] = definition.kind === "date"
+          ? { start: $(`#saved-date-from-${index}`).value, end: $(`#saved-date-to-${index}`).value }
+          : { operator: $(`#saved-filter-op-${index}`).value, value: $(`#saved-filter-value-${index}`).value.trim() };
+      });
+      void runSavedView(activeSavedView, 1);
+    }
+
+    function savedViewRequestPayload(page, pageSize) {
+      const filters = [];
+      const dateRanges = [];
+      savedViewState.filterFields.forEach((definition) => {
+        const value = savedViewState.filters[definition.field] || {};
+        if (definition.kind === "date") {
+          if (value.start || value.end) dateRanges.push({ field: definition.field, start: value.start || null, end: value.end || null });
+        } else if (value.value) {
+          filters.push({ field: definition.field, operator: value.operator, value: value.value });
+        }
+      });
+      return {
+        search: savedViewState.search || null,
+        filters,
+        date_ranges: dateRanges,
+        sort_by: savedViewState.sortBy || null,
+        sort_direction: savedViewState.sortDirection,
+        page,
+        page_size: pageSize,
+      };
+    }
+
+    result.addEventListener("click", (event) => {
+      if (!event.target.closest("[data-apply-saved-view]")) return;
+      event.preventDefault();
+      applySavedViewFilters();
+    });
+
+    result.addEventListener("submit", (event) => {
+      if (event.target.id !== "saved-view-toolbar") return;
+      event.preventDefault();
+      applySavedViewFilters();
+    });
+
+    $("#new-query").addEventListener("click", () => {
+      disposeChart();
+      activeSavedView = null;
+      savedViewState = null;
+      void loadSavedViews();
+      sessionId = null;
+      analysisRequestedInSession = false;
+      questionInput.value = "";
+      $("#session-hint").textContent = "支持自然语言提问 · 最多返回 200 行";
+      result.innerHTML = '<div class="empty"><div class="empty-inner"><div class="empty-mark">⌕</div><div class="empty-title">答案会显示在这里</div><div class="empty-note">提交问题后，可查看摘要、SQL 和明细数据</div></div></div>';
+      questionInput.focus();
+    });
+
+    function renderResult(data) {
+      disposeChart();
+      savedViewDrafts.clear();
+      excelSheets = [];
+      if (data.status === "clarification_required") {
+        result.innerHTML = `<div class="notice"><strong>需要补充条件</strong><br>${escapeHtml(data.clarification_question || "请补充查询条件后继续。")}</div>`;
+        return;
+      }
+      const resultSets = data.result_sets?.length ? data.result_sets : [data];
+      excelSheets = resultSets
+        .filter((item) => item.status !== "failed" && item.columns?.length)
+        .map((item, index) => ({ name: item.question || `分析${index + 1}`, columns: item.columns, rows: item.rows || [], column_labels: labelsForColumns(item.columns) }));
+      latestSql = resultSets.find((item) => item.sql)?.sql || data.sql || "";
+      const completed = resultSets.filter((item) => item.status !== "failed").length;
+      const exportButton = excelSheets.length ? '<button class="copy-btn" type="button" data-export-excel>导出 Excel</button>' : "";
+      const heading = `<div class="result-head"><div><h2 class="result-title">${escapeHtml(data.question || "查询结果")}</h2><div class="result-meta"><span>${resultSets.length} 项分析 · ${completed} 项成功</span><span>${Number(data.duration_ms || 0)} ms</span></div></div>${exportButton}</div>`;
+      const steps = resultSets.map((item, index) => renderResultSet(item, index, index === 0 ? data.evidence : null)).join("");
+      const insights = data.insights ? renderInsights(data.insights) : "";
+      result.innerHTML = `${heading}${steps}${insights}`;
+      resultSets.forEach((item, index) => { if (item.chart && item.status !== "failed") drawChart(item.chart, item.rows || [], $(`#result-chart-${index}`)); });
+    }
+
+    function renderResultSet(data, index, fallbackEvidence = null) {
+      if (data.status === "failed") return `<article class="result-step"><h3 class="result-title">${escapeHtml(data.question || `分析 ${index + 1}`)}</h3><div class="result-meta step-error">执行失败 · ${Number(data.duration_ms || 0)} ms</div><div class="notice error">${escapeHtml(data.error || "查询失败")}</div>${data.sql ? `<div class="section-head"><span>生成的 SQL</span><button class="copy-btn" data-copy-sql="${index}" type="button">复制 SQL</button></div><pre><code>${escapeHtml(data.sql)}</code></pre>` : ""}</article>`;
+      const modeText = data.mode === "template" ? "固定查询模板" : "AI 生成 SQL";
+      const meta = `<div class="result-meta"><span>${Number(data.row_count || 0)} 行结果${data.truncated ? "（已截断）" : ""}</span><span>${Number(data.duration_ms || 0)} ms</span><span><span class="mode">${modeText}</span></span></div>`;
+      const summary = data.summary ? `<div class="summary">${escapeHtml(data.summary)}</div>` : "";
+      const evidenceData = data.evidence || fallbackEvidence;
+      const evidence = evidenceData ? renderEvidence(evidenceData) : "";
+      const saveView = data.sql && evidenceData?.query_spec ? `<button class="copy-btn" data-save-view="${index}" type="button">保存为标签</button>` : "";
+      savedViewDrafts.set(index, {
+        question: data.question || `分析 ${index + 1}`,
+        sql: data.sql,
+        query_spec: evidenceData?.query_spec,
+      });
+      const sql = data.sql ? `<div class="section-head"><span>生成的 SQL</span><span><button class="copy-btn" data-copy-sql="${index}" type="button">复制 SQL</button> ${saveView}</span></div><pre><code>${escapeHtml(data.sql)}</code></pre>` : "";
+      const table = renderTable(data.columns || [], data.rows || []);
+      const chart = data.chart ? renderChart(data.chart, index) : "";
+      return `<article class="result-step"><h3 class="result-title">${escapeHtml(data.question || `分析 ${index + 1}`)}</h3>${meta}${summary}${evidence}${chart}${table}${sql}</article>`;
+    }
+
+    function renderInsights(insights) {
+      const state = insights.status === "available" ? "基于本次查询结果" : insights.status === "insufficient_data" ? "当前数据不足" : "分析暂不可用";
+      const recommendations = (insights.recommendations || []).map((item) => {
+        const evidence = (item.evidence || []).map((entry) => `<p><strong>数据依据${entry.analysis ? `（${escapeHtml(entry.analysis)}）` : ""}：</strong>${escapeHtml(entry.field)} = ${escapeHtml(entry.value)}。${escapeHtml(entry.explanation)}</p>`).join("");
+        return `<article class="recommendation"><h3 class="recommendation-title">${escapeHtml(item.title)}</h3>${evidence}<p><strong>建议：</strong>${escapeHtml(item.action)}</p><p><strong>观察指标：</strong>${escapeHtml(item.metric_to_track)}</p><p><strong>局限：</strong>${escapeHtml(item.caveat)}</p></article>`;
+      }).join("");
+      const gaps = (insights.data_gaps || []).length ? `<ul class="insight-gaps">${insights.data_gaps.map((gap) => `<li>${escapeHtml(gap)}</li>`).join("")}</ul>` : "";
+      return `<section class="insights-section"><div class="insights-heading"><span class="insights-title">分析与建议</span><span class="insights-state">${state}</span></div><div class="insights-summary">${escapeHtml(insights.summary || "")}</div>${recommendations}${gaps}</section>`;
+    }
+
+    function renderEvidence(evidence) {
+      const spec = evidence.query_spec || {};
+      const checks = evidence.semantic_checks || [];
+      const passed = checks.filter((item) => item.passed).length;
+      const metricNames = (evidence.metric_definitions || []).map((item) => `${item.name}：${item.definition}`).join("；") || (spec.metrics || []).join("、") || "未指定";
+      const dimensions = (spec.dimensions || []).join("、") || "无";
+      const filters = (spec.filters || []).map((item) => `${item.field} ${item.operator} ${item.value}`).join("；") || "无";
+      const timeRange = spec.time_range ? `${spec.time_range.field}：${spec.time_range.start || "不限起始"} 至 ${spec.time_range.end || "不限结束"}${spec.time_range.end_inclusive ? "（含结束日）" : "（不含结束边界）"}` : "无";
+      const sorting = (spec.order_by || []).map((item) => `${item.field} ${item.direction}`).join("；") || "无";
+      const checkItems = checks.map((item) => `<li class="evidence-check ${item.passed ? "pass" : ""}">${item.passed ? "✓" : "!"} ${escapeHtml(item.detail)}</li>`).join("");
+      const recommendationEvidence = (evidence.recommendation_evidence || []).map((item) => `<p>建议依据：${escapeHtml(item.field)} = ${escapeHtml(item.value)}</p>`).join("");
+      return `<details class="evidence-box"><summary>查询依据与语义校验 · ${passed}/${checks.length} 项通过</summary><div class="evidence-content"><p>指标：${escapeHtml(metricNames)}</p><p>维度：${escapeHtml(dimensions)}</p><p>时间范围：${escapeHtml(timeRange)}</p><p>筛选：${escapeHtml(filters)}</p><p>排序：${escapeHtml(sorting)}</p><p>返回 ${Number(evidence.result_count || 0)} 行${evidence.truncated ? "（已截断）" : ""}；下方可查看实际 SQL。</p><ul class="evidence-checks">${checkItems}</ul>${recommendationEvidence}</div></details>`;
+    }
+
+    function renderTable(columns, rows) {
+      if (!rows.length || !columns.length) return '<div class="notice">查询已完成，没有返回明细行。</div>';
+      const headings = columns.map((column) => `<th title="${escapeHtml(column)}">${escapeHtml(displayColumn(column))}</th>`).join("");
+      const body = rows.map((row) => `<tr>${columns.map((column) => `<td>${escapeHtml(row[column] === null ? "NULL" : row[column])}</td>`).join("")}</tr>`).join("");
+      return `<div class="section-head"><span>查询结果</span><span>${rows.length} 行</span></div><div class="table-wrap"><table><thead><tr>${headings}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    function renderChart(chart, index) {
+      const titles = { bar: "柱状图", line: "折线图", pie: "饼图" };
+      const title = chart.title || `分析${index + 1}`;
+      return `<div class="section-head"><span>结果对比</span><span class="chart-actions"><span>${titles[chart.type] || "图表"} · ECharts</span><button class="copy-btn" type="button" data-download-chart="${index}" data-chart-title="${escapeHtml(title)}" disabled>准备图表…</button></span></div><div class="chart-box"><div id="result-chart-${index}" class="chart-canvas" role="img" aria-label="${escapeHtml(title)}"></div></div>`;
+    }
+
+    function loadECharts() {
+      if (window.echarts) return Promise.resolve(window.echarts);
+      if (chartLoader) return chartLoader;
+      chartLoader = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/echarts@6.0.0/dist/echarts.min.js";
+        script.onload = () => resolve(window.echarts);
+        script.onerror = () => reject(new Error("ECharts 加载失败"));
+        document.head.appendChild(script);
+      });
+      return chartLoader;
+    }
+
+    async function drawChart(chart, rows, container) {
+        if (!container || !rows.length) return;
+      try {
+        const echarts = await loadECharts();
+        if (!container.isConnected) return;
+        const chartInstance = echarts.init(container);
+        const categories = rows.map((row) => String(row[chart.x_field] ?? ""));
+        const series = (chart.series || []).filter((item) => item?.field);
+        if (chart.type === "pie") {
+          const pieSeries = series.find((item) => /(share|percent|ratio|占比|比例|百分比|率)/i.test(`${item.name} ${item.field}`)) || series[0];
+          const field = pieSeries?.field;
+          const data = rows.map((row) => ({ name: String(row[chart.x_field] ?? ""), value: Number(row[field]) }))
+            .filter((item) => Number.isFinite(item.value));
+          chartInstance.setOption({
+            color: ["#146b58", "#4a9b7e", "#88bd9d", "#d2a85a", "#d87962", "#7187b7", "#b18bb9"],
+            tooltip: { trigger: "item", formatter: "{b}<br/>{a}: {c} ({d}%)" },
+            legend: { type: "scroll", bottom: 0, textStyle: { color: "#68746d", fontSize: 11 } },
+            series: [{ name: pieSeries?.name || "数值", type: "pie", radius: ["35%", "67%"], center: ["50%", "45%"], itemStyle: { borderColor: "#fff", borderWidth: 2 }, label: { formatter: "{b}: {d}%", color: "#59665f" }, data }],
+          });
+        } else {
+          chartInstance.setOption({
+            color: ["#146b58", "#d2a85a", "#7187b7", "#d87962", "#4a9b7e"],
+            tooltip: { trigger: "axis", axisPointer: { type: chart.type === "line" ? "line" : "shadow" } },
+            legend: { type: "scroll", top: 0, textStyle: { color: "#68746d", fontSize: 11 } },
+            grid: { left: 58, right: 22, top: 42, bottom: rows.length > 12 ? 68 : 42, containLabel: false },
+            xAxis: { type: "category", data: categories, axisLabel: { color: "#7e8982", hideOverlap: true }, axisLine: { lineStyle: { color: "#dfe5df" } } },
+            yAxis: { type: "value", axisLabel: { color: "#7e8982" }, splitLine: { lineStyle: { color: "#edf0ed" } } },
+            dataZoom: rows.length > 12 ? [{ type: "inside" }, { type: "slider", height: 18, bottom: 5 }] : [],
+            series: series.map((item) => ({
+              name: item.name || item.field,
+              type: chart.type === "line" ? "line" : "bar",
+              smooth: chart.type === "line",
+              showSymbol: chart.type === "line" && rows.length <= 30,
+              barMaxWidth: 38,
+              emphasis: { focus: "series" },
+              data: rows.map((row) => {
+                const value = row[item.field];
+                if (value === null || value === undefined || value === "") return null;
+                const number = Number(value);
+                return Number.isFinite(number) ? number : null;
+              }),
+            })),
+          });
+        }
+        chartInstances.set(container.id, chartInstance);
+        const downloadButton = $(`[data-download-chart="${container.id.replace("result-chart-", "")}"]`);
+        if (downloadButton) {
+          downloadButton.disabled = false;
+          downloadButton.textContent = "下载 PNG";
+        }
+      } catch {
+        if (container.isConnected) container.innerHTML = '<div class="chart-fallback">图表组件暂时无法加载，表格结果仍可查看。</div>';
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const data = await api("/api/v1/history?limit=8");
+        const items = data.items || [];
+        $("#history").innerHTML = items.length ? items.map((item) => `<button class="history-item" type="button" data-question="${escapeHtml(item.question)}"><span class="history-question">${escapeHtml(item.question)}</span><span class="history-time">${item.success ? `${Number(item.row_count || 0)} 行` : "查询失败"} · ${Number(item.duration_ms || 0)} ms</span></button>`).join("") : '<div class="history-empty">暂无查询记录</div>';
+      } catch {
+        $("#history").innerHTML = '<div class="history-empty">历史记录暂不可用</div>';
+      }
+    }
+
+    async function loadSavedViews() {
+      try {
+        const data = await api("/api/v1/saved-views");
+        savedViews = data || [];
+        $("#saved-views").innerHTML = savedViews.length
+          ? savedViews.map((item) => `<button class="saved-view-link ${activeSavedView === item.id ? "active" : ""}" type="button" data-saved-view-id="${escapeHtml(item.id)}">${escapeHtml(item.name)}</button>`).join("")
+          : '<div class="history-empty">暂无已保存视图</div>';
+      } catch {
+        $("#saved-views").innerHTML = '<div class="history-empty">常用视图暂不可用</div>';
+      }
+    }
+
+    function openSavedView(view) {
+      activeSavedView = view.id;
+      savedViewState = {
+        search: "", filters: {},
+        sortBy: "", sortDirection: "asc", page: 1, pageSize: 20,
+        filterFields: [],
+      };
+      savedViewData = null;
+      loadSavedViews();
+      void runSavedView(view.id, 1);
+    }
+
+    async function runSavedView(viewId, page) {
+      if (!savedViewState) return;
+      savedViewState.page = page;
+      result.innerHTML = '<div class="notice">正在加载常用数据视图…</div>';
+      disposeChart();
+      try {
+        const data = await api(`/api/v1/saved-views/${encodeURIComponent(viewId)}/run`, {
+          method: "POST",
+          body: JSON.stringify(savedViewRequestPayload(page, savedViewState.pageSize)),
+        });
+        renderSavedView(data);
+      } catch (error) {
+        result.innerHTML = `<div class="notice error">${escapeHtml(error.message || "常用视图加载失败")}</div>`;
+      }
+    }
+
+    function renderSavedView(data) {
+      savedViewData = data;
+      excelSheets = data.columns?.length ? [{ name: data.name, columns: data.columns, rows: data.rows || [], column_labels: labelsForColumns(data.columns) }] : [];
+      savedViewState.filterFields = data.filter_dsl?.filters || [];
+      const operatorLabels = { contains: "包含", equals: "等于", gte: "大于等于", lte: "小于等于" };
+      const filterControls = savedViewState.filterFields.map((definition, index) => {
+        const value = savedViewState.filters[definition.field] || {};
+        if (definition.kind === "date") {
+          const label = definition.label === definition.field ? displayColumn(definition.field) : definition.label;
+          return `<fieldset class="saved-view-filter-group"><legend>${escapeHtml(label)}</legend><label class="saved-view-control">开始日期<input id="saved-date-from-${index}" type="date" value="${escapeHtml(value.start || "")}"></label><label class="saved-view-control">结束日期<input id="saved-date-to-${index}" type="date" value="${escapeHtml(value.end || "")}"></label></fieldset>`;
+        }
+        const operators = definition.operators.filter((item) => item !== "between");
+        const selectedOperator = operators.includes(value.operator) ? value.operator : operators[0];
+        const inputType = definition.kind === "number" ? 'type="number" step="any"' : 'type="search"';
+        const inputPlaceholder = definition.kind === "number" ? "输入数值" : "输入筛选内容";
+        const label = definition.label === definition.field ? displayColumn(definition.field) : definition.label;
+        return `<fieldset class="saved-view-filter-group"><legend>${escapeHtml(label)}</legend><label class="saved-view-control">条件<select id="saved-filter-op-${index}">${operators.map((item) => `<option value="${item}" ${item === selectedOperator ? "selected" : ""}>${operatorLabels[item]}</option>`).join("")}</select></label><label class="saved-view-control">筛选值<input id="saved-filter-value-${index}" ${inputType} value="${escapeHtml(value.value || "")}" placeholder="${inputPlaceholder}"></label></fieldset>`;
+      }).join("");
+      const filterHint = filterControls ? "" : '<span class="saved-view-filter-hint">此标签未配置可筛选字段</span>';
+      const sortFields = data.filter_dsl?.sort_fields || [];
+      const sortOptions = `<option value="">默认顺序</option>${sortFields.map((column) => `<option value="${escapeHtml(column)}" ${column === savedViewState.sortBy ? "selected" : ""}>${escapeHtml(displayColumn(column))}</option>`).join("")}`;
+      const toolbar = `<form class="saved-view-toolbar" id="saved-view-toolbar"><label class="saved-view-control">全文检索<input id="saved-search" value="${escapeHtml(savedViewState.search)}" placeholder="搜索当前数据"></label>${filterControls}${filterHint}<label class="saved-view-control">排序字段<select id="saved-sort-field">${sortOptions}</select></label><label class="saved-view-control">方向<select id="saved-sort-direction"><option value="asc" ${savedViewState.sortDirection === "asc" ? "selected" : ""}>升序</option><option value="desc" ${savedViewState.sortDirection === "desc" ? "selected" : ""}>降序</option></select></label><button class="primary" type="button" data-apply-saved-view>应用</button><button class="copy-btn" type="button" data-export-excel>导出筛选结果 Excel</button></form>`;
+      const pages = Math.max(1, Math.ceil(data.total / data.page_size));
+      const pager = `<div class="saved-view-pager"><span>${data.total} 行 · ${data.duration_ms} ms</span><button class="copy-btn" type="button" data-saved-page="${data.page - 1}" ${data.page <= 1 ? "disabled" : ""}>上一页</button><span>第 ${data.page} / ${pages} 页</span><button class="copy-btn" type="button" data-saved-page="${data.page + 1}" ${data.page >= pages ? "disabled" : ""}>下一页</button></div>`;
+      result.innerHTML = `<div class="result-head"><div><h2 class="result-title">${escapeHtml(data.name)}</h2><div class="result-meta"><span>${escapeHtml(data.question)}</span><span>只读查询</span></div></div></div>${toolbar}${renderTable(data.columns, data.rows)}${pager}`;
+    }
+
+    async function downloadExcel(button) {
+      if (!excelSheets.length) return;
+      button.disabled = true;
+      const originalText = button.textContent;
+      button.textContent = "正在生成…";
+      try {
+        let sheets = excelSheets;
+        if (activeSavedView && savedViewState) {
+          const endpoint = `/api/v1/saved-views/${encodeURIComponent(activeSavedView)}/run`;
+          const first = await api(endpoint, {
+            method: "POST",
+            body: JSON.stringify(savedViewRequestPayload(1, 100)),
+          });
+          const pages = Math.ceil(first.total / first.page_size);
+          const laterPages = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
+            api(endpoint, {
+              method: "POST",
+              body: JSON.stringify(savedViewRequestPayload(index + 2, 100)),
+            })
+          ));
+          sheets = [{
+            name: first.name,
+            columns: first.columns,
+            rows: [...first.rows, ...laterPages.flatMap((page) => page.rows)],
+            column_labels: labelsForColumns(first.columns),
+          }];
+        }
+        const response = await fetch("/api/v1/export/xlsx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sheets }),
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.detail || "Excel 导出失败。");
+        }
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "text2sql-results.xlsx";
+        link.click();
+        URL.revokeObjectURL(url);
+        button.textContent = "已导出 Excel";
+      } catch (error) {
+        button.textContent = error.message || "导出失败";
+      } finally {
+        setTimeout(() => {
+          if (button.isConnected) {
+            button.disabled = false;
+            button.textContent = originalText;
+          }
+        }, 1500);
+      }
+    }
+
+    loadCatalog();
+    loadHistory();
+    loadSavedViews();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "text2sql"
+version = "0.2.0"
+description = "A guarded Text2SQL API built with FastAPI"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "httpx>=0.27,<1.0",
+  "pydantic-settings>=2.6,<3.0",
+  "pyyaml>=6.0,<7.0",
+  "sqlalchemy>=2.0,<3.0",
+  "sqlglot>=26,<28",
+  "uvicorn[standard]>=0.32,<1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<9.0", "ruff>=0.8,<1.0", "httpx>=0.27,<1.0"]
+postgres = ["psycopg[binary]>=3.2,<4.0"]
+mysql = ["pymysql>=1.1,<2.0"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

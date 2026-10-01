@@ -1,0 +1,89 @@
+terms:
+  - name: 已支付营收
+    aliases: [营收, 销售额, 已支付金额, 实收金额]
+    definition: 已支付订单的金额总和；退款订单不计入此指标。
+    expression: SUM(orders.amount) WHERE orders.status = 'paid'
+  - name: 已支付订单
+    aliases: [成功订单, 付款订单]
+    definition: 状态为 paid 的订单。
+    expression: orders.status = 'paid'
+  - name: 客户
+    aliases: [用户, 买家]
+    definition: customers 表中的客户记录；客户城市使用 customers.city。
+
+dimensions:
+  - field: customers.id
+    label: 客户编号
+  - field: customers.name
+    label: 客户姓名
+  - field: customers.city
+    label: 城市
+  - field: customers.created_at
+    label: 客户创建时间
+  - field: orders.id
+    label: 订单编号
+  - field: orders.customer_id
+    label: 客户编号
+  - field: orders.amount
+    label: 订单金额
+  - field: orders.status
+    label: 订单状态
+  - field: orders.created_at
+    label: 订单创建时间
+
+metrics:
+  - name: customer_count
+    label: 客户数
+    aliases: [客户数量, 用户数, 用户数量]
+    definition: customers 表中的客户记录数。
+    expression: COUNT(customers.id)
+    tables: [customers]
+  - name: city_count
+    label: 城市数
+    aliases: [城市数量, 不同城市数]
+    definition: customers 表中不同城市的数量。
+    expression: COUNT(DISTINCT customers.city)
+    tables: [customers]
+  - name: refunded_order_count
+    label: 退款订单数
+    aliases: [退款订单数量]
+    definition: 状态为 refunded 的订单数量。
+    expression: COUNT(orders.id)
+    filters: orders.status = 'refunded'
+    tables: [orders]
+  - name: paid_revenue
+    label: 已支付营收
+    aliases: [营收, 销售额, 已支付金额, 实收金额]
+    definition: 已支付订单金额总和，不包含 refunded 等非 paid 状态订单。
+    expression: SUM(orders.amount)
+    filters: orders.status = 'paid'
+    tables: [orders]
+  - name: paid_order_count
+    label: 已支付订单数
+    aliases: [已支付订单数量, 成功订单数]
+    definition: 状态为 paid 的订单数量。
+    expression: COUNT(orders.id)
+    filters: orders.status = 'paid'
+    tables: [orders]
+  - name: order_count
+    label: 订单总数
+    aliases: [订单数, 下单量]
+    definition: orders 表中的订单记录数，包含所有状态。
+    expression: COUNT(orders.id)
+    tables: [orders]
+
+relationships:
+  - from: orders
+    to: customers
+    join: orders.customer_id = customers.id
+    description: 每笔订单通过 customer_id 关联其所属客户。
+
+examples:
+  - question: 已支付订单金额总和是多少？
+    meaning: paid_revenue；只汇总 status = 'paid' 的 orders.amount。
+  - question: 一共有多少笔已支付订单？
+    meaning: paid_order_count；筛选 orders.status = 'paid' 后计数。
+  - question: 各城市的已支付营收分别是多少？
+    meaning: 按 customers.city 分组，并通过 orders.customer_id = customers.id 关联；只汇总 paid 订单金额。
+  - question: 上海客户的订单总数是多少？
+    meaning: 关联 customers 与 orders，筛选 customers.city = 'Shanghai' 后统计订单。

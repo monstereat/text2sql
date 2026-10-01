@@ -1,0 +1,12 @@
+{"id":"insight-sales-advice","question":"按渠道统计本月销售额，并给出营销建议","expected":true}
+{"id":"insight-city-operations","question":"比较上海和北京订单数，给出经营优化建议","expected":true}
+{"id":"insight-product-operations","question":"分析哪些商品营收较高并提出运营建议","expected":true}
+{"id":"insight-data-optimization","question":"给我数据优化建议：各部门成本合计","expected":true}
+{"id":"insight-business-strategy","question":"按产品查看月销售额并提出经营策略","expected":true}
+{"id":"insight-growth-strategy","question":"结合查询结果，提出下月增长策略","expected":true}
+{"id":"insight-english","question":"Show monthly revenue by channel and provide marketing recommendations","expected":true}
+{"id":"query-sales-channel","question":"统计昨天各渠道广告花费和转化数","expected":false}
+{"id":"query-repeat-users","question":"查询复购用户数量","expected":false}
+{"id":"query-campaign-rate","question":"营销活动转化率是多少","expected":false}
+{"id":"database-sql-tuning","question":"优化这条 SQL 的执行效率","expected":false}
+{"id":"database-index-tuning","question":"给我数据库索引优化建议","expected":false}

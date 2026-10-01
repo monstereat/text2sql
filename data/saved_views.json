@@ -1,0 +1,63 @@
+[
+  {
+    "id": "d1fb1307e5f44f819ee9eeea827ce788",
+    "name": "已支付数量",
+    "question": "各城市的已支付订单数分别是多少？按数量从多到少排列。",
+    "sql": "SELECT customers.city AS city, COUNT(orders.id) AS paid_order_count FROM orders JOIN customers ON orders.customer_id = customers.id WHERE orders.status = 'paid' GROUP BY customers.city ORDER BY paid_order_count DESC",
+    "query_spec": {
+      "metrics": [
+        "paid_order_count"
+      ],
+      "dimensions": [
+        "customers.city"
+      ],
+      "time_range": null,
+      "filters": [
+        {
+          "field": "orders.status",
+          "operator": "=",
+          "value": "paid"
+        }
+      ],
+      "order_by": [
+        {
+          "field": "paid_order_count",
+          "direction": "desc"
+        }
+      ],
+      "limit": null
+    },
+    "columns": [
+      "city",
+      "paid_order_count"
+    ],
+    "column_kinds": {
+      "city": "text",
+      "paid_order_count": "number"
+    },
+    "created_at": "2026-10-01T06:05:34.879765+00:00"
+  },
+  {
+    "id": "b429604bfd5d4a60a2784b91dc88ca6f",
+    "name": "订单总数是多少？",
+    "question": "订单总数是多少？",
+    "sql": "SELECT COUNT(orders.id) AS order_count FROM orders",
+    "query_spec": {
+      "metrics": [
+        "order_count"
+      ],
+      "dimensions": [],
+      "time_range": null,
+      "filters": [],
+      "order_by": [],
+      "limit": null
+    },
+    "columns": [
+      "order_count"
+    ],
+    "column_kinds": {
+      "order_count": "number"
+    },
+    "created_at": "2026-10-01T06:42:08.801131+00:00"
+  }
+]

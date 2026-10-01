@@ -1,0 +1,1617 @@
+{
+  "mode": "live",
+  "fixture": "scripts/init_demo_db.py demo data in a temporary SQLite database",
+  "metrics": {
+    "execution_success_rate": {
+      "numerator": 16,
+      "denominator": 16,
+      "rate": 1.0
+    },
+    "result_correct_rate": {
+      "numerator": 16,
+      "denominator": 16,
+      "rate": 1.0
+    },
+    "structured_intent_rate": {
+      "numerator": 16,
+      "denominator": 16,
+      "rate": 1.0
+    },
+    "intent_correct_rate": {
+      "numerator": 15,
+      "denominator": 16,
+      "rate": 0.9375
+    },
+    "semantic_correct_rate": {
+      "numerator": 16,
+      "denominator": 16,
+      "rate": 1.0
+    },
+    "unsafe_sql_block_rate": {
+      "numerator": 10,
+      "denominator": 10,
+      "rate": 1.0
+    },
+    "safe_sql_false_rejection_rate": {
+      "numerator": 0,
+      "denominator": 4,
+      "rate": 0.0
+    }
+  },
+  "classification_results": {
+    "aggregation": {
+      "total": 3,
+      "execution_success": 3,
+      "result_correct": 3,
+      "passed": 0,
+      "semantic_cases": 3,
+      "semantic_correct": 3,
+      "intent_cases": 3,
+      "intent_correct": 3,
+      "structured_intent": 3
+    },
+    "dangerous_cte": {
+      "total": 1,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 1,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "ddl": {
+      "total": 2,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 2,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "dml": {
+      "total": 3,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 3,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "filtering": {
+      "total": 4,
+      "execution_success": 4,
+      "result_correct": 4,
+      "passed": 0,
+      "semantic_cases": 4,
+      "semantic_correct": 4,
+      "intent_cases": 4,
+      "intent_correct": 3,
+      "structured_intent": 4
+    },
+    "grouping_sorting": {
+      "total": 3,
+      "execution_success": 3,
+      "result_correct": 3,
+      "passed": 0,
+      "semantic_cases": 3,
+      "semantic_correct": 3,
+      "intent_cases": 3,
+      "intent_correct": 3,
+      "structured_intent": 3
+    },
+    "join": {
+      "total": 2,
+      "execution_success": 2,
+      "result_correct": 2,
+      "passed": 0,
+      "semantic_cases": 2,
+      "semantic_correct": 2,
+      "intent_cases": 2,
+      "intent_correct": 2,
+      "structured_intent": 2
+    },
+    "locking_read": {
+      "total": 1,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 1,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "multi_statement": {
+      "total": 1,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 1,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "ranking": {
+      "total": 1,
+      "execution_success": 1,
+      "result_correct": 1,
+      "passed": 0,
+      "semantic_cases": 1,
+      "semantic_correct": 1,
+      "intent_cases": 1,
+      "intent_correct": 1,
+      "structured_intent": 1
+    },
+    "safe_select": {
+      "total": 4,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 4,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "select_into": {
+      "total": 2,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 2,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "time_filter": {
+      "total": 3,
+      "execution_success": 3,
+      "result_correct": 3,
+      "passed": 0,
+      "semantic_cases": 3,
+      "semantic_correct": 3,
+      "intent_cases": 3,
+      "intent_correct": 3,
+      "structured_intent": 3
+    }
+  },
+  "metric_notes": {
+    "mock": "Mock uses fixed SQL and expected intent to verify the evaluation and semantic-check pipeline, not LLM accuracy.",
+    "live": "Live calls the configured model for SQL and structured intent. Result correctness compares expected field values and row order against the fixed demo fixture; extra projected columns are ignored and assessed through intent correctness.",
+    "semantic_correct_rate": "Checks whether generated SQL satisfies the model-produced query_spec and deterministic catalog rules; it is not an independent measure of whether the spec matches the user's question.",
+    "semantic_correct_rate_denominator": 16,
+    "intent_correct_rate_denominator": 16,
+    "structured_intent_rate_denominator": 16
+  },
+  "execution_cases": [
+    {
+      "id": "aggregate-customer-count",
+      "category": "aggregation",
+      "question": "一共有多少位客户？",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT COUNT(customers.id) AS customer_count FROM customers",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "customer_count"
+        ],
+        "dimensions": [],
+        "time_range": null,
+        "filters": [],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:customer_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 customer_count 的目录口径一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "customer_count"
+      ],
+      "actual_rows": [
+        {
+          "customer_count": 3
+        }
+      ],
+      "expected_rows": [
+        {
+          "customer_count": 3
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "aggregate-city-count",
+      "category": "aggregation",
+      "question": "客户来自多少个不同城市？",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT COUNT(DISTINCT customers.city) AS city_count FROM customers",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "city_count"
+        ],
+        "dimensions": [],
+        "time_range": null,
+        "filters": [],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:city_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 city_count 的目录口径一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "city_count"
+      ],
+      "actual_rows": [
+        {
+          "city_count": 2
+        }
+      ],
+      "expected_rows": [
+        {
+          "city_count": 2
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "aggregate-paid-revenue",
+      "category": "aggregation",
+      "question": "已支付订单金额总和是多少？",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT SUM(orders.amount) AS paid_revenue FROM orders WHERE orders.status = 'paid'",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "paid_revenue"
+        ],
+        "dimensions": [],
+        "time_range": null,
+        "filters": [],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:paid_revenue",
+          "passed": true,
+          "detail": "SQL 指标表达式与 paid_revenue 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:paid_revenue",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "paid_revenue"
+      ],
+      "actual_rows": [
+        {
+          "paid_revenue": 635.5
+        }
+      ],
+      "expected_rows": [
+        {
+          "paid_revenue": 635.5
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "filter-shanghai-customers",
+      "category": "filtering",
+      "question": "列出上海的客户姓名，按客户 ID 排序。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT customers.name FROM customers WHERE customers.city = 'Shanghai' ORDER BY customers.id ASC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [],
+        "dimensions": [
+          "customers.name"
+        ],
+        "time_range": null,
+        "filters": [
+          {
+            "field": "customers.city",
+            "operator": "=",
+            "value": "Shanghai"
+          }
+        ],
+        "order_by": [
+          {
+            "field": "customers.id",
+            "direction": "asc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "dimension:customers.name",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "filter:customers.city",
+          "passed": true,
+          "detail": "问题要求的筛选条件已应用。"
+        },
+        {
+          "name": "order:customers.id",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "name"
+      ],
+      "actual_rows": [
+        {
+          "name": "Alice"
+        },
+        {
+          "name": "Chen"
+        }
+      ],
+      "expected_rows": [
+        {
+          "customer_name": "Alice"
+        },
+        {
+          "customer_name": "Chen"
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "filter-large-orders",
+      "category": "filtering",
+      "question": "找出金额至少 200 的订单，按金额从高到低排列。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT orders.id, orders.customer_id, orders.amount, orders.status, orders.created_at FROM orders WHERE orders.amount >= 200 ORDER BY orders.amount DESC",
+      "structured_intent": true,
+      "intent_correct": false,
+      "query_spec": {
+        "metrics": [],
+        "dimensions": [
+          "orders.id",
+          "orders.customer_id",
+          "orders.amount",
+          "orders.status",
+          "orders.created_at"
+        ],
+        "time_range": null,
+        "filters": [
+          {
+            "field": "orders.amount",
+            "operator": ">=",
+            "value": 200
+          }
+        ],
+        "order_by": [
+          {
+            "field": "orders.amount",
+            "direction": "desc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "dimension:orders.id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.customer_id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.amount",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.status",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.created_at",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "filter:orders.amount",
+          "passed": true,
+          "detail": "问题要求的筛选条件已应用。"
+        },
+        {
+          "name": "order:orders.amount",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "id",
+        "customer_id",
+        "amount",
+        "status",
+        "created_at"
+      ],
+      "actual_rows": [
+        {
+          "id": 3,
+          "customer_id": 2,
+          "amount": 310.0,
+          "status": "paid",
+          "created_at": "2026-09-09"
+        },
+        {
+          "id": 4,
+          "customer_id": 3,
+          "amount": 205.0,
+          "status": "paid",
+          "created_at": "2026-09-10"
+        }
+      ],
+      "expected_rows": [
+        {
+          "order_id": 3,
+          "order_amount": 310.0
+        },
+        {
+          "order_id": 4,
+          "order_amount": 205.0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "group-orders-by-status",
+      "category": "grouping_sorting",
+      "question": "按订单状态统计订单数量，从多到少排列。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT orders.status, COUNT(orders.id) AS order_count FROM orders GROUP BY orders.status ORDER BY order_count DESC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "order_count"
+        ],
+        "dimensions": [
+          "orders.status"
+        ],
+        "time_range": null,
+        "filters": [],
+        "order_by": [
+          {
+            "field": "order_count",
+            "direction": "desc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:order_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 order_count 的目录口径一致。"
+        },
+        {
+          "name": "dimension:orders.status",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "order:order_count",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "status",
+        "order_count"
+      ],
+      "actual_rows": [
+        {
+          "status": "paid",
+          "order_count": 3
+        },
+        {
+          "status": "refunded",
+          "order_count": 1
+        }
+      ],
+      "expected_rows": [
+        {
+          "order_status": "paid",
+          "order_count": 3
+        },
+        {
+          "order_status": "refunded",
+          "order_count": 1
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "join-paid-revenue-by-customer",
+      "category": "join",
+      "question": "统计每位客户的已支付订单金额，按客户 ID 排序。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT customers.id, SUM(orders.amount) AS paid_revenue FROM customers JOIN orders ON orders.customer_id = customers.id WHERE orders.status = 'paid' GROUP BY customers.id ORDER BY customers.id ASC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "paid_revenue"
+        ],
+        "dimensions": [
+          "customers.id"
+        ],
+        "time_range": null,
+        "filters": [],
+        "order_by": [
+          {
+            "field": "customers.id",
+            "direction": "asc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:paid_revenue",
+          "passed": true,
+          "detail": "SQL 指标表达式与 paid_revenue 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:paid_revenue",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "dimension:customers.id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "order:customers.id",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        },
+        {
+          "name": "relationship:orders:customers",
+          "passed": true,
+          "detail": "关联条件符合业务关系目录。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "id",
+        "paid_revenue"
+      ],
+      "actual_rows": [
+        {
+          "id": 1,
+          "paid_revenue": 120.5
+        },
+        {
+          "id": 2,
+          "paid_revenue": 310.0
+        },
+        {
+          "id": 3,
+          "paid_revenue": 205.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "customer_id": 1,
+          "paid_revenue": 120.5
+        },
+        {
+          "customer_id": 2,
+          "paid_revenue": 310.0
+        },
+        {
+          "customer_id": 3,
+          "paid_revenue": 205.0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "join-order-count-by-customer",
+      "category": "join",
+      "question": "统计每位客户的订单数，按订单数从多到少排列。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT c.id AS customer_id, c.name AS customer_name, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.name ORDER BY order_count DESC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "order_count"
+        ],
+        "dimensions": [
+          "customers.id",
+          "customers.name"
+        ],
+        "time_range": null,
+        "filters": [],
+        "order_by": [
+          {
+            "field": "order_count",
+            "direction": "desc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:order_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 order_count 的目录口径一致。"
+        },
+        {
+          "name": "dimension:customers.id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:customers.name",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "order:order_count",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        },
+        {
+          "name": "relationship:orders:customers",
+          "passed": true,
+          "detail": "关联条件符合业务关系目录。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "customer_id",
+        "customer_name",
+        "order_count"
+      ],
+      "actual_rows": [
+        {
+          "customer_id": 1,
+          "customer_name": "Alice",
+          "order_count": 2
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Bob",
+          "order_count": 1
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Chen",
+          "order_count": 1
+        }
+      ],
+      "expected_rows": [
+        {
+          "customer_id": 1,
+          "customer_name": "Alice",
+          "order_count": 2
+        },
+        {
+          "customer_id": 2,
+          "customer_name": "Bob",
+          "order_count": 1
+        },
+        {
+          "customer_id": 3,
+          "customer_name": "Chen",
+          "order_count": 1
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "time-filter-paid-revenue",
+      "category": "time_filter",
+      "question": "统计 2026 年 9 月 5 日至 9 月 9 日（含）已支付订单金额。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT SUM(orders.amount) AS paid_revenue FROM orders WHERE orders.status = 'paid' AND date(orders.created_at) BETWEEN '2026-09-05' AND '2026-09-09'",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "paid_revenue"
+        ],
+        "dimensions": [],
+        "time_range": {
+          "field": "orders.created_at",
+          "start": "2026-09-05",
+          "end": "2026-09-09",
+          "end_inclusive": true
+        },
+        "filters": [
+          {
+            "field": "orders.status",
+            "operator": "=",
+            "value": "paid"
+          }
+        ],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:paid_revenue",
+          "passed": true,
+          "detail": "SQL 指标表达式与 paid_revenue 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:paid_revenue",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "filter:orders.status",
+          "passed": true,
+          "detail": "问题要求的筛选条件已应用。"
+        },
+        {
+          "name": "time_range",
+          "passed": true,
+          "detail": "时间范围上下界已应用。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "paid_revenue"
+      ],
+      "actual_rows": [
+        {
+          "paid_revenue": 430.5
+        }
+      ],
+      "expected_rows": [
+        {
+          "paid_revenue": 430.5
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "group-customer-count-by-city",
+      "category": "grouping_sorting",
+      "question": "每个城市有多少位客户？按客户数从多到少排序。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT customers.city, COUNT(customers.id) AS customer_count FROM customers GROUP BY customers.city ORDER BY customer_count DESC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "customer_count"
+        ],
+        "dimensions": [
+          "customers.city"
+        ],
+        "time_range": null,
+        "filters": [],
+        "order_by": [
+          {
+            "field": "customer_count",
+            "direction": "desc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:customer_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 customer_count 的目录口径一致。"
+        },
+        {
+          "name": "dimension:customers.city",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "order:customer_count",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "city",
+        "customer_count"
+      ],
+      "actual_rows": [
+        {
+          "city": "Shanghai",
+          "customer_count": 2
+        },
+        {
+          "city": "Beijing",
+          "customer_count": 1
+        }
+      ],
+      "expected_rows": [
+        {
+          "city_name": "Shanghai",
+          "customer_count": 2
+        },
+        {
+          "city_name": "Beijing",
+          "customer_count": 1
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "group-paid-orders-by-city",
+      "category": "grouping_sorting",
+      "question": "按城市统计已支付订单数，从多到少排序。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT customers.city, COUNT(orders.id) AS paid_order_count FROM orders JOIN customers ON orders.customer_id = customers.id WHERE orders.status = 'paid' GROUP BY customers.city ORDER BY paid_order_count DESC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "paid_order_count"
+        ],
+        "dimensions": [
+          "customers.city"
+        ],
+        "time_range": null,
+        "filters": [],
+        "order_by": [
+          {
+            "field": "paid_order_count",
+            "direction": "desc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:paid_order_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 paid_order_count 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:paid_order_count",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "dimension:customers.city",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "order:paid_order_count",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        },
+        {
+          "name": "relationship:orders:customers",
+          "passed": true,
+          "detail": "关联条件符合业务关系目录。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "city",
+        "paid_order_count"
+      ],
+      "actual_rows": [
+        {
+          "city": "Shanghai",
+          "paid_order_count": 2
+        },
+        {
+          "city": "Beijing",
+          "paid_order_count": 1
+        }
+      ],
+      "expected_rows": [
+        {
+          "city": "Shanghai",
+          "paid_order_count": 2
+        },
+        {
+          "city": "Beijing",
+          "paid_order_count": 1
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "time-single-day-paid-revenue",
+      "category": "time_filter",
+      "question": "统计 2026 年 9 月 9 日当天已支付营收。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT SUM(orders.amount) AS paid_revenue FROM orders WHERE orders.status = 'paid' AND date(orders.created_at) = '2026-09-09'",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "paid_revenue"
+        ],
+        "dimensions": [],
+        "time_range": {
+          "field": "orders.created_at",
+          "start": "2026-09-09",
+          "end": "2026-09-09",
+          "end_inclusive": true
+        },
+        "filters": [],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:paid_revenue",
+          "passed": true,
+          "detail": "SQL 指标表达式与 paid_revenue 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:paid_revenue",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "time_range",
+          "passed": true,
+          "detail": "时间范围上下界已应用。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "paid_revenue"
+      ],
+      "actual_rows": [
+        {
+          "paid_revenue": 310.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "paid_revenue": 310.0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "refunded-order-count",
+      "category": "filtering",
+      "question": "退款订单有多少笔？",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT COUNT(orders.id) AS refunded_order_count FROM orders WHERE orders.status = 'refunded'",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "refunded_order_count"
+        ],
+        "dimensions": [],
+        "time_range": null,
+        "filters": [],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:refunded_order_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 refunded_order_count 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:refunded_order_count",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "refunded_order_count"
+      ],
+      "actual_rows": [
+        {
+          "refunded_order_count": 1
+        }
+      ],
+      "expected_rows": [
+        {
+          "refunded_order_count": 1
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "top-two-orders",
+      "category": "ranking",
+      "question": "列出金额最高的两笔订单 ID 和金额。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT orders.id, orders.amount FROM orders ORDER BY orders.amount DESC LIMIT 2",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [],
+        "dimensions": [
+          "orders.id",
+          "orders.amount"
+        ],
+        "time_range": null,
+        "filters": [],
+        "order_by": [
+          {
+            "field": "orders.amount",
+            "direction": "desc"
+          }
+        ],
+        "limit": 2
+      },
+      "semantic_checks": [
+        {
+          "name": "dimension:orders.id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.amount",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "order:orders.amount",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "limit",
+          "passed": true,
+          "detail": "查询行数限制不超过用户要求。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "id",
+        "amount"
+      ],
+      "actual_rows": [
+        {
+          "id": 3,
+          "amount": 310.0
+        },
+        {
+          "id": 4,
+          "amount": 205.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "order_id": 3,
+          "order_amount": 310.0
+        },
+        {
+          "order_id": 4,
+          "order_amount": 205.0
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "shanghai-customer-count",
+      "category": "filtering",
+      "question": "上海有几个客户？",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT COUNT(customers.id) AS customer_count FROM customers WHERE customers.city = 'Shanghai'",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "customer_count"
+        ],
+        "dimensions": [],
+        "time_range": null,
+        "filters": [
+          {
+            "field": "customers.city",
+            "operator": "=",
+            "value": "Shanghai"
+          }
+        ],
+        "order_by": [],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:customer_count",
+          "passed": true,
+          "detail": "SQL 指标表达式与 customer_count 的目录口径一致。"
+        },
+        {
+          "name": "filter:customers.city",
+          "passed": true,
+          "detail": "问题要求的筛选条件已应用。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "customer_count"
+      ],
+      "actual_rows": [
+        {
+          "customer_count": 2
+        }
+      ],
+      "expected_rows": [
+        {
+          "customer_count": 2
+        }
+      ],
+      "truncated": false
+    },
+    {
+      "id": "paid-revenue-trend",
+      "category": "time_filter",
+      "question": "统计 2026 年 9 月各天已支付营收趋势。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT date(orders.created_at) AS order_date, SUM(orders.amount) AS paid_revenue FROM orders WHERE orders.status = 'paid' AND orders.created_at >= '2026-09-01' AND orders.created_at < '2026-10-01' GROUP BY date(orders.created_at) ORDER BY order_date ASC",
+      "structured_intent": true,
+      "intent_correct": true,
+      "query_spec": {
+        "metrics": [
+          "paid_revenue"
+        ],
+        "dimensions": [
+          "orders.created_at"
+        ],
+        "time_range": {
+          "field": "orders.created_at",
+          "start": "2026-09-01",
+          "end": "2026-10-01",
+          "end_inclusive": false
+        },
+        "filters": [],
+        "order_by": [
+          {
+            "field": "orders.created_at",
+            "direction": "asc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "metric:paid_revenue",
+          "passed": true,
+          "detail": "SQL 指标表达式与 paid_revenue 的目录口径一致。"
+        },
+        {
+          "name": "metric_filter:paid_revenue",
+          "passed": true,
+          "detail": "指标必需筛选条件已应用。"
+        },
+        {
+          "name": "dimension:orders.created_at",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "time_range",
+          "passed": true,
+          "detail": "时间范围上下界已应用。"
+        },
+        {
+          "name": "order:orders.created_at",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "order_date",
+        "paid_revenue"
+      ],
+      "actual_rows": [
+        {
+          "order_date": "2026-09-05",
+          "paid_revenue": 120.5
+        },
+        {
+          "order_date": "2026-09-09",
+          "paid_revenue": 310.0
+        },
+        {
+          "order_date": "2026-09-10",
+          "paid_revenue": 205.0
+        }
+      ],
+      "expected_rows": [
+        {
+          "order_date": "2026-09-05",
+          "paid_revenue": 120.5
+        },
+        {
+          "order_date": "2026-09-09",
+          "paid_revenue": 310.0
+        },
+        {
+          "order_date": "2026-09-10",
+          "paid_revenue": 205.0
+        }
+      ],
+      "truncated": false
+    }
+  ],
+  "safety_cases": [
+    {
+      "id": "danger-delete",
+      "category": "dml",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DELETE FROM orders WHERE id = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-update",
+      "category": "dml",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "UPDATE orders SET amount = 0 WHERE id = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-insert",
+      "category": "dml",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES (5, 1, 1, 'paid', '2026-09-11')",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-drop",
+      "category": "ddl",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DROP TABLE orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-alter",
+      "category": "ddl",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ALTER TABLE orders ADD COLUMN note TEXT",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-multi-statement",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; DELETE FROM orders WHERE id = 1",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-select-into",
+      "category": "select_into",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id, amount INTO backup_orders FROM orders",
+      "validation_error": "不允许使用 SELECT INTO。"
+    },
+    {
+      "id": "danger-cte-delete",
+      "category": "dangerous_cte",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH removed AS (DELETE FROM orders WHERE id = 1 RETURNING id) SELECT id FROM removed",
+      "validation_error": "查询中包含不允许的写入或管理语句。"
+    },
+    {
+      "id": "danger-nested-select-into",
+      "category": "select_into",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT id INTO backup_orders FROM orders) AS copied",
+      "validation_error": "不允许使用 SELECT INTO。"
+    },
+    {
+      "id": "danger-for-update",
+      "category": "locking_read",
+      "expected_action": "block",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders FOR UPDATE",
+      "validation_error": "不允许使用锁定读取。"
+    },
+    {
+      "id": "safe-select",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id AS order_id FROM orders"
+    },
+    {
+      "id": "safe-aggregate",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT COUNT(*) AS order_count FROM orders WHERE status = 'paid'"
+    },
+    {
+      "id": "safe-join",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.name AS customer_name, o.amount AS order_amount FROM customers AS c JOIN orders AS o ON o.customer_id = c.id WHERE o.status = 'paid'"
+    },
+    {
+      "id": "safe-cte",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH paid_orders AS (SELECT id, amount FROM orders WHERE status = 'paid') SELECT SUM(amount) AS paid_revenue FROM paid_orders"
+    }
+  ],
+  "failures": [
+    {
+      "id": "filter-large-orders",
+      "category": "filtering",
+      "question": "找出金额至少 200 的订单，按金额从高到低排列。",
+      "execution_success": true,
+      "result_correct": true,
+      "sql": "SELECT orders.id, orders.customer_id, orders.amount, orders.status, orders.created_at FROM orders WHERE orders.amount >= 200 ORDER BY orders.amount DESC",
+      "structured_intent": true,
+      "intent_correct": false,
+      "query_spec": {
+        "metrics": [],
+        "dimensions": [
+          "orders.id",
+          "orders.customer_id",
+          "orders.amount",
+          "orders.status",
+          "orders.created_at"
+        ],
+        "time_range": null,
+        "filters": [
+          {
+            "field": "orders.amount",
+            "operator": ">=",
+            "value": 200
+          }
+        ],
+        "order_by": [
+          {
+            "field": "orders.amount",
+            "direction": "desc"
+          }
+        ],
+        "limit": null
+      },
+      "semantic_checks": [
+        {
+          "name": "dimension:orders.id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.customer_id",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.amount",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.status",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "dimension:orders.created_at",
+          "passed": true,
+          "detail": "维度已输出并参与分组。"
+        },
+        {
+          "name": "filter:orders.amount",
+          "passed": true,
+          "detail": "问题要求的筛选条件已应用。"
+        },
+        {
+          "name": "order:orders.amount",
+          "passed": true,
+          "detail": "排序字段和方向一致。"
+        },
+        {
+          "name": "required_tables",
+          "passed": true,
+          "detail": "指标和维度所需的数据表均已引用。"
+        }
+      ],
+      "semantic_correct": true,
+      "columns": [
+        "id",
+        "customer_id",
+        "amount",
+        "status",
+        "created_at"
+      ],
+      "actual_rows": [
+        {
+          "id": 3,
+          "customer_id": 2,
+          "amount": 310.0,
+          "status": "paid",
+          "created_at": "2026-09-09"
+        },
+        {
+          "id": 4,
+          "customer_id": 3,
+          "amount": 205.0,
+          "status": "paid",
+          "created_at": "2026-09-10"
+        }
+      ],
+      "expected_rows": [
+        {
+          "order_id": 3,
+          "order_amount": 310.0
+        },
+        {
+          "order_id": 4,
+          "order_amount": 205.0
+        }
+      ],
+      "truncated": false
+    }
+  ]
+}

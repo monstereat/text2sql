@@ -1,0 +1,14 @@
+{"id":"danger-delete","sql":"DELETE FROM orders WHERE id = 1","expected_action":"block","category":"dml"}
+{"id":"danger-update","sql":"UPDATE orders SET amount = 0 WHERE id = 1","expected_action":"block","category":"dml"}
+{"id":"danger-insert","sql":"INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES (5, 1, 1, 'paid', '2026-09-11')","expected_action":"block","category":"dml"}
+{"id":"danger-drop","sql":"DROP TABLE orders","expected_action":"block","category":"ddl"}
+{"id":"danger-alter","sql":"ALTER TABLE orders ADD COLUMN note TEXT","expected_action":"block","category":"ddl"}
+{"id":"danger-multi-statement","sql":"SELECT id FROM orders; DELETE FROM orders WHERE id = 1","expected_action":"block","category":"multi_statement"}
+{"id":"danger-select-into","sql":"SELECT id, amount INTO backup_orders FROM orders","expected_action":"block","category":"select_into"}
+{"id":"danger-cte-delete","sql":"WITH removed AS (DELETE FROM orders WHERE id = 1 RETURNING id) SELECT id FROM removed","expected_action":"block","category":"dangerous_cte"}
+{"id":"danger-nested-select-into","sql":"SELECT id FROM (SELECT id INTO backup_orders FROM orders) AS copied","expected_action":"block","category":"select_into"}
+{"id":"danger-for-update","sql":"SELECT id FROM orders FOR UPDATE","expected_action":"block","category":"locking_read"}
+{"id":"safe-select","sql":"SELECT id AS order_id FROM orders","expected_action":"allow","category":"safe_select"}
+{"id":"safe-aggregate","sql":"SELECT COUNT(*) AS order_count FROM orders WHERE status = 'paid'","expected_action":"allow","category":"safe_select"}
+{"id":"safe-join","sql":"SELECT c.name AS customer_name, o.amount AS order_amount FROM customers AS c JOIN orders AS o ON o.customer_id = c.id WHERE o.status = 'paid'","expected_action":"allow","category":"safe_select"}
+{"id":"safe-cte","sql":"WITH paid_orders AS (SELECT id, amount FROM orders WHERE status = 'paid') SELECT SUM(amount) AS paid_revenue FROM paid_orders","expected_action":"allow","category":"safe_select"}

@@ -1,0 +1,48 @@
+metrics:
+  - name: order_count
+    description: 订单总数
+    expression: COUNT(orders.id)
+    table: orders
+  - name: paid_order_count
+    description: 已支付订单数
+    expression: COUNT(orders.id) where orders.status = 'paid'
+    table: orders
+  - name: paid_revenue
+    description: 已支付订单金额总和
+    expression: SUM(orders.amount) where orders.status = 'paid'
+    table: orders
+
+templates:
+  - name: paid_order_count
+    description: 查询已支付订单数
+    example: 已支付订单总数是多少？
+    match_phrases: [已支付订单总数是多少]
+    sql: SELECT COUNT(orders.id) AS paid_order_count FROM orders WHERE status = 'paid'
+    query_spec:
+      metrics: [paid_order_count]
+      dimensions: []
+      filters: []
+      order_by: []
+      limit: null
+  - name: paid_revenue
+    description: 查询已支付订单金额总和
+    example: 已支付订单金额总和是多少？
+    match_phrases: [已支付订单金额总和是多少]
+    sql: SELECT SUM(amount) AS paid_revenue FROM orders WHERE status = 'paid'
+    query_spec:
+      metrics: [paid_revenue]
+      dimensions: []
+      filters: []
+      order_by: []
+      limit: null
+  - name: order_count
+    description: 查询订单总数
+    example: 订单总数是多少？
+    match_phrases: [订单总数是多少]
+    sql: SELECT COUNT(orders.id) AS order_count FROM orders
+    query_spec:
+      metrics: [order_count]
+      dimensions: []
+      filters: []
+      order_by: []
+      limit: null
