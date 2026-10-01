@@ -199,6 +199,7 @@ class SavedViewFilterField(BaseModel):
 class SavedViewFilterDSL(BaseModel):
     version: Literal[1] = 1
     filters: list[SavedViewFilterField] = Field(default_factory=list, max_length=12)
+    source_filters: list[SavedViewFilterField] = Field(default_factory=list, max_length=12)
     sort_fields: list[str] = Field(default_factory=list)
 
 
@@ -221,6 +222,13 @@ class SavedViewFilterPreviewRequest(BaseModel):
     sql: str = Field(min_length=1, max_length=10000)
     query_spec: BusinessQuerySpec
     filter_description: str = Field(min_length=1, max_length=1000)
+
+
+class SavedViewAskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    sort_by: str | None = Field(default=None, max_length=128)
+    sort_direction: Literal["asc", "desc"] = "asc"
+    page_size: int = Field(default=20, ge=1, le=100)
 
 class SavedViewFilter(BaseModel):
     field: str = Field(min_length=1, max_length=128)

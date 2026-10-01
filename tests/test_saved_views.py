@@ -151,6 +151,9 @@ def test_saved_view_persists_natural_language_filter_dsl(monkeypatch, tmp_path):
             {"field": "city", "label": "城市", "kind": "text", "operators": ["contains", "equals"]},
             {"field": "revenue", "label": "营收", "kind": "number", "operators": ["equals", "gte", "lte"]},
         ],
+        "source_filters": [
+            {"field": "sales.created_at", "label": "sales.created_at", "kind": "date", "operators": ["between"]},
+        ],
         "sort_fields": ["city", "revenue"],
     }
     rejected = client.post(f"/api/v1/saved-views/{view_id}/run", json={
@@ -203,3 +206,109 @@ def test_saved_view_supports_inclusive_date_range(monkeypatch, tmp_path):
         },
     })
     assert invalid.status_code == 422
+
+
+def test_saved_view_natural_language_filters_only_the_selected_table(monkeypatch, tmp_path):
+    engine = _view_engine(tmp_path)
+    _configure_saved_view_api(monkeypatch, engine, tmp_path)
+    client = TestClient(main.app)
+    created = client.post("/api/v1/saved-views", json={
+        "name": "城市销售", "question": "列出城市销售",
+        "sql": "SELECT id, city, revenue, created_at FROM sales ORDER BY id",
+        "query_spec": {},
+    })
+    assert created.status_code == 200, created.text
+    view_id = created.json()["id"]
+
+    async def parse_request(question, fields):
+        assert question == "只看上海，营收不低于 200，创建时间在 10 月 1 日"
+        assert {field["field"] for field in fields} == {"id", "city", "revenue", "created_at"}
+        return {
+            "filters": [
+                {"field": "city", "operator": "contains", "value": "Shanghai"},
+                {"field": "revenue", "operator": "gte", "value": "200"},
+            ],
+            "date_ranges": [{
+                "field": "created_at", "start": "2026-10-01", "end": "2026-10-01",
+            }],
+            "search": None,
+            "clarification": None,
+        }
+
+    monkeypatch.setattr(main, "generate_saved_view_filter_values", parse_request)
+    response = client.post(f"/api/v1/saved-views/{view_id}/ask", json={
+        "question": "只看上海，营收不低于 200，创建时间在 10 月 1 日",
+    })
+
+    assert response.status_code == 200, response.text
+    assert response.json()["total"] == 1
+    assert response.json()["rows"] == [{
+        "id": 3, "city": "Shanghai", "revenue": 205.0,
+        "created_at": "2026-10-01 00:00:00",
+    }]
+    assert response.json()["applied_filters"] == [
+        {"field": "city", "operator": "contains", "value": "Shanghai"},
+        {"field": "revenue", "operator": "gte", "value": "200"},
+    ]
+
+
+def test_saved_view_natural_language_rejects_fields_outside_configured_dsl(monkeypatch, tmp_path):
+    engine = _view_engine(tmp_path)
+    _configure_saved_view_api(monkeypatch, engine, tmp_path)
+    client = TestClient(main.app)
+    created = client.post("/api/v1/saved-views", json={
+        "name": "城市", "question": "列出城市",
+        "sql": "SELECT city FROM sales", "query_spec": {},
+    })
+    view_id = created.json()["id"]
+
+    async def parse_request(_question, _fields):
+        return {
+            "filters": [{"field": "created_at", "operator": "equals", "value": "2026-09-01"}],
+            "date_ranges": [], "search": None, "clarification": None,
+        }
+
+    monkeypatch.setattr(main, "generate_saved_view_filter_values", parse_request)
+    response = client.post(f"/api/v1/saved-views/{view_id}/ask", json={"question": "按创建时间筛选"})
+
+    assert response.status_code == 422
+    assert "不属于当前表格可筛范围" in response.json()["detail"]
+
+
+def test_saved_view_source_date_range_filters_before_aggregation(monkeypatch, tmp_path):
+    engine = _view_engine(tmp_path)
+    _configure_saved_view_api(monkeypatch, engine, tmp_path)
+    client = TestClient(main.app)
+    created = client.post("/api/v1/saved-views", json={
+        "name": "城市订单数", "question": "各城市订单数",
+        "sql": "SELECT city, COUNT(id) AS order_count FROM sales GROUP BY city ORDER BY city",
+        "query_spec": {},
+    })
+    assert created.status_code == 200, created.text
+    view_id = created.json()["id"]
+
+    async def parse_request(_question, fields):
+        source_date = next(field for field in fields if field["field"] == "sales.created_at")
+        assert source_date["scope"] == "source"
+        return {
+            "filters": [],
+            "date_ranges": [{
+                "field": "sales.created_at", "start": "2026-09-01", "end": "2026-09-30",
+            }],
+            "search": None,
+            "clarification": None,
+        }
+
+    monkeypatch.setattr(main, "generate_saved_view_filter_values", parse_request)
+    response = client.post(f"/api/v1/saved-views/{view_id}/ask", json={
+        "question": "按创建时间筛选 2026 年 9 月",
+    })
+
+    assert response.status_code == 200, response.text
+    assert response.json()["columns"] == ["city", "order_count"]
+    assert response.json()["date_columns"] == ["sales.created_at"]
+    assert response.json()["total"] == 2
+    assert {row["city"]: row["order_count"] for row in response.json()["rows"]} == {
+        "Shanghai": 1,
+        "Beijing": 1,
+    }

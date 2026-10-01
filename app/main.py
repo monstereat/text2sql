@@ -29,8 +29,12 @@ from app.schemas import (
     QueryRequest,
     QueryResponse,
     QueryResultSet,
+    SavedViewAskRequest,
     SavedViewCreate,
+    SavedViewDateRange,
+    SavedViewFilter,
     SavedViewFilterDSL,
+    SavedViewFilterField,
     SavedViewFilterPreviewRequest,
     SavedViewRunRequest,
     SavedViewRunResponse,
@@ -49,6 +53,7 @@ from app.text2sql import (
     Text2SQLError,
     generate_plan,
     generate_saved_view_filter_fields,
+    generate_saved_view_filter_values,
 )
 
 app = FastAPI(title="Text2SQL API", version="0.2.0")
@@ -106,7 +111,9 @@ async def create_saved_view(request: SavedViewCreate) -> dict:
         safe_sql, columns, kinds = _validated_saved_view_query(request, engine, settings)
         filter_description = (request.filter_description or "").strip()
         if request.filter_dsl:
-            filter_dsl = _validate_confirmed_filter_dsl(request.filter_dsl, columns, kinds)
+            filter_dsl = _validate_confirmed_filter_dsl(
+                request.filter_dsl, columns, kinds, safe_sql, engine.dialect.name, get_schema()
+            )
         elif filter_description:
             filter_dsl = await _compile_filter_dsl(
                 filter_description, request.question, columns, kinds
@@ -175,7 +182,7 @@ def run_saved_view(view_id: str, request: SavedViewRunRequest) -> SavedViewRunRe
     tables = get_schema()
     model_catalog = {"registry": get_catalog(), "semantic": get_semantic_catalog()}
     query_spec = BusinessQuerySpec.model_validate(view["query_spec"])
-    filter_dsl = _saved_view_filter_dsl(view)
+    filter_dsl = _saved_view_filter_dsl(view, engine.dialect.name, tables)
     row_limit = min(settings.query_max_rows, 1000)
     try:
         safe_sql = _saved_view_base_sql(view["sql"], query_spec, engine.dialect.name, row_limit)
@@ -185,7 +192,7 @@ def run_saved_view(view_id: str, request: SavedViewRunRequest) -> SavedViewRunRe
             raise HTTPException(status_code=422, detail="已保存查询未通过当前语义校验：" + "；".join(errors))
         if not set(view["columns"]).issubset(set(view.get("column_kinds", {}))):
             raise HTTPException(status_code=422, detail="常用视图字段信息无效，请重新保存该视图。")
-        source, where_sql, parameters = _saved_view_source(view, request, engine)
+        source, where_sql, parameters = _saved_view_source(view, request, engine, filter_dsl)
         count_sql = validate_select(
             f"SELECT COUNT(*) AS total {source}{where_sql}", engine.dialect.name, 1
         )
@@ -219,7 +226,8 @@ def run_saved_view(view_id: str, request: SavedViewRunRequest) -> SavedViewRunRe
         question=view["question"],
         columns=columns,
         date_columns=[
-            item.field for item in filter_dsl.filters if item.kind == "date"
+            item.field for item in (*filter_dsl.filters, *filter_dsl.source_filters)
+            if item.kind == "date"
         ],
         filter_dsl=filter_dsl,
         rows=rows,
@@ -229,6 +237,51 @@ def run_saved_view(view_id: str, request: SavedViewRunRequest) -> SavedViewRunRe
         truncated=truncated,
         duration_ms=round((time.perf_counter() - started) * 1000),
     )
+
+
+@app.post("/api/v1/saved-views/{view_id}/ask")
+async def ask_saved_view(view_id: str, request: SavedViewAskRequest) -> dict:
+    try:
+        view = get_view(view_id)
+    except SavedViewNotFound as exc:
+        raise HTTPException(status_code=404, detail="常用视图不存在。") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    try:
+        engine = get_query_engine()
+        filter_dsl = _saved_view_filter_dsl(view, engine.dialect.name, get_schema())
+        parsed = await generate_saved_view_filter_values(
+            request.question,
+            [
+                {**item.model_dump(mode="json"), "scope": scope}
+                for scope, items in (("result", filter_dsl.filters), ("source", filter_dsl.source_filters))
+                for item in items
+            ],
+        )
+        filters, date_ranges, search = _compile_saved_view_filter_values(parsed, filter_dsl)
+        run_request = SavedViewRunRequest(
+            search=search,
+            filters=filters,
+            date_ranges=date_ranges,
+            sort_by=request.sort_by,
+            sort_direction=request.sort_direction,
+            page=1,
+            page_size=request.page_size,
+        )
+    except Text2SQLError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    result = run_saved_view(view_id, run_request)
+    return {
+        **result.model_dump(mode="json"),
+        "applied_question": request.question,
+        "applied_filters": [item.model_dump(mode="json") for item in filters],
+        "applied_date_ranges": [item.model_dump(mode="json") for item in date_ranges],
+        "search": search,
+    }
 
 
 @app.post("/api/v1/query", response_model=QueryResponse)
@@ -614,6 +667,66 @@ async def _compile_filter_dsl(description, question, columns, kinds):
     return SavedViewFilterDSL(filters=filter_fields, sort_fields=columns)
 
 
+def _compile_saved_view_filter_values(parsed, filter_dsl):
+    raw_filters = parsed.get("filters", [])
+    raw_date_ranges = parsed.get("date_ranges", [])
+    raw_search = parsed.get("search")
+    clarification = parsed.get("clarification")
+    if not isinstance(raw_filters, list) or not isinstance(raw_date_ranges, list):
+        raise TypeError("自然语言筛选解析结果格式无效，请调整说法后重试。")
+
+    definitions = {
+        item.field: item
+        for item in (*filter_dsl.filters, *filter_dsl.source_filters)
+    }
+    filters = []
+    for item in raw_filters:
+        if not isinstance(item, dict):
+            raise TypeError("自然语言筛选解析结果格式无效，请调整说法后重试。")
+        field = item.get("field")
+        operator = item.get("operator")
+        definition = definitions.get(field)
+        if not definition:
+            raise ValueError(f"字段不属于当前表格可筛范围：{field}")
+        if definition.kind == "date" or operator not in definition.operators:
+            raise ValueError(f"当前表格不支持该筛选条件：{definition.label}")
+        value = item.get("value")
+        if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+            raise TypeError(f"筛选值无效：{definition.label}")
+        value = str(value).strip()
+        if not value or len(value) > 500:
+            raise ValueError(f"筛选值无效：{definition.label}")
+        if definition.kind == "number":
+            value = str(_parse_decimal_filter(value))
+        filters.append(SavedViewFilter(field=field, operator=operator, value=value))
+
+    date_ranges = []
+    for item in raw_date_ranges:
+        if not isinstance(item, dict):
+            raise TypeError("自然语言日期筛选解析结果格式无效。")
+        field = item.get("field")
+        definition = definitions.get(field)
+        if not definition or definition.kind != "date" or "between" not in definition.operators:
+            raise ValueError(f"日期字段不属于当前表格可筛范围：{field}")
+        date_ranges.append(SavedViewDateRange(
+            field=field,
+            start=item.get("start"),
+            end=item.get("end"),
+        ))
+
+    if raw_search is not None and not isinstance(raw_search, str):
+        raise ValueError("全文检索词格式无效。")
+    search = raw_search.strip() if isinstance(raw_search, str) else None
+    if search and len(search) > 200:
+        raise ValueError("全文检索词不能超过 200 个字符。")
+    if not filters and not date_ranges and not search:
+        message = clarification.strip() if isinstance(clarification, str) else ""
+        raise ValueError(message or "没有识别到当前表格支持的筛选条件，请明确字段和值。")
+    if len(filters) > 12 or len(date_ranges) > 12:
+        raise ValueError("一次自然语言筛选最多支持 12 个筛选条件。")
+    return filters, date_ranges, search or None
+
+
 def _filter_operators(kind):
     return {
         "date": ["between"],
@@ -632,7 +745,7 @@ def _default_filter_dsl(columns, kinds):
     )
 
 
-def _validate_confirmed_filter_dsl(filter_dsl, columns, kinds):
+def _validate_confirmed_filter_dsl(filter_dsl, columns, kinds, sql, dialect, schema):
     filter_dsl = SavedViewFilterDSL.model_validate(filter_dsl)
     if not filter_dsl.filters:
         raise HTTPException(status_code=422, detail="筛选 DSL 至少需要配置一个筛选字段。")
@@ -648,10 +761,12 @@ def _validate_confirmed_filter_dsl(filter_dsl, columns, kinds):
             raise HTTPException(status_code=422, detail=f"筛选 DSL 字段类型或操作符无效：{item.field}。")
     if not set(filter_dsl.sort_fields).issubset(columns):
         raise HTTPException(status_code=422, detail="DSL 排序字段不在查询结果中。")
+    if filter_dsl.source_filters:
+        raise HTTPException(status_code=422, detail="源表日期筛选字段由数据库 Schema 和查询源表自动发现，无需写入标签 DSL。")
     return filter_dsl
 
 
-def _saved_view_filter_dsl(view):
+def _saved_view_filter_dsl(view, dialect, schema):
     raw_dsl = view.get("filter_dsl")
     if not raw_dsl:
         raw_filters = []
@@ -659,7 +774,12 @@ def _saved_view_filter_dsl(view):
             kind = view.get("column_kinds", {}).get(field, "text")
             operators = _filter_operators(kind)
             raw_filters.append({"field": field, "label": field, "kind": kind, "operators": operators})
-        raw_dsl = {"version": 1, "filters": raw_filters, "sort_fields": view["columns"]}
+        raw_dsl = {
+            "version": 1,
+            "filters": raw_filters,
+            "source_filters": [],
+            "sort_fields": view["columns"],
+        }
     filter_dsl = SavedViewFilterDSL.model_validate(raw_dsl)
     kinds = view.get("column_kinds", {})
     for item in filter_dsl.filters:
@@ -676,13 +796,122 @@ def _saved_view_filter_dsl(view):
             raise ValueError(f"DSL 筛选操作符无效：{item.field}")
     if not set(filter_dsl.sort_fields).issubset(view["columns"]):
         raise ValueError("DSL 排序字段不在查询结果中。")
-    return filter_dsl
+    source_filters = _discover_source_date_filters(
+        view["sql"], dialect, schema
+    )
+    output_fields = {item.field.casefold() for item in filter_dsl.filters}
+    source_filters = [
+        item for item in source_filters
+        if item.field.rsplit(".", 1)[-1].casefold() not in output_fields
+    ]
+    return filter_dsl.model_copy(update={"source_filters": source_filters})
 
 
-def _saved_view_source(view, request, engine):
+def _discover_source_date_filters(sql, dialect, schema):
+    """Build source date filters from tables used by the saved query and live schema."""
+    try:
+        query = sqlglot.parse_one(sql, read=dialect)
+    except sqlglot.errors.ParseError as exc:
+        raise ValueError("查询 SQL 无法解析，不能发现源表日期字段。") from exc
+
+    referenced_tables = {
+        table.name.casefold()
+        for table in query.find_all(sqlglot.exp.Table)
+        if table.name
+    }
+    semantic_labels = {
+        item.get("field", "").casefold(): item.get("label", "")
+        for item in get_semantic_catalog().get("dimensions", [])
+        if item.get("field") and item.get("label")
+    }
+    fields = []
+    for table in schema:
+        if not isinstance(table, dict) or table.get("name", "").casefold() not in referenced_tables:
+            continue
+        table_name = table["name"]
+        for column in table.get("columns", []):
+            if not isinstance(column, dict) or not column.get("name"):
+                continue
+            column_name = column["name"]
+            field = f"{table_name}.{column_name}"
+            label = semantic_labels.get(field.casefold(), "")
+            if not _is_source_date_column(column, label):
+                continue
+            fields.append(SavedViewFilterField(
+                field=field,
+                label=label or field,
+                kind="date",
+                operators=["between"],
+            ))
+
+    _validate_source_filter_fields(fields, sql, dialect, schema)
+    return fields
+
+
+def _is_source_date_column(column, semantic_label=""):
+    column_type = str(column.get("type", "")).casefold()
+    if any(token in column_type for token in ("date", "time", "timestamp")):
+        return True
+
+    name = str(column.get("name", "")).casefold()
+    normalized = re.sub(r"[^a-z0-9]+", "_", name).strip("_")
+    has_time_suffix = normalized in {"date", "time", "datetime", "timestamp"} or normalized.endswith(
+        ("_date", "_time", "_datetime", "_timestamp", "_at")
+    )
+    label_is_date = any(token in semantic_label for token in ("时间", "日期"))
+    return has_time_suffix or label_is_date
+
+
+def _validate_source_filter_fields(source_filters, sql, dialect, schema):
+    if not source_filters:
+        return
+    try:
+        query = sqlglot.parse_one(sql, read=dialect)
+    except sqlglot.errors.ParseError as exc:
+        raise ValueError("查询 SQL 无法解析，不能配置源表筛选字段。") from exc
+    tables = [item for item in schema if isinstance(item, dict)]
+    referenced_tables = list(query.find_all(sqlglot.exp.Table))
+    semantic_labels = {
+        entry.get("field", "").casefold(): entry.get("label", "")
+        for entry in get_semantic_catalog().get("dimensions", [])
+        if entry.get("field") and entry.get("label")
+    }
+    seen_fields = set()
+    for item in source_filters:
+        if item.field in seen_fields:
+            raise ValueError(f"源表筛选字段重复：{item.field}")
+        seen_fields.add(item.field)
+        parts = item.field.split(".")
+        if len(parts) != 2:
+            raise ValueError(f"源表筛选字段必须使用 table.column 格式：{item.field}")
+        table_name, column_name = parts
+        table = next((entry for entry in tables if entry.get("name", "").casefold() == table_name.casefold()), None)
+        column = next((
+            entry for entry in (table or {}).get("columns", [])
+            if entry.get("name", "").casefold() == column_name.casefold()
+        ), None)
+        if not table or not column:
+            raise ValueError(f"源表字段不存在于当前 Schema：{item.field}")
+        semantic_label = semantic_labels.get(item.field.casefold(), "")
+        if item.kind != "date" or not _is_source_date_column(column, semantic_label):
+            raise ValueError(f"源表筛选字段必须是日期或时间字段：{item.field}")
+        if set(item.operators) != {"between"}:
+            raise ValueError(f"源表日期筛选只支持时间范围：{item.field}")
+        matches = [
+            entry for entry in referenced_tables
+            if entry.name.casefold() == table_name.casefold()
+        ]
+        if len(matches) != 1:
+            raise ValueError(f"源表字段未唯一出现在查询 SQL 中：{item.field}")
+
+
+def _saved_view_source(view, request, engine, filter_dsl=None):
     dialect = engine.dialect.name
     alias = engine.dialect.identifier_preparer.quote_identifier("saved_view")
-    source = f"FROM ({_saved_view_base_sql(view['sql'], BusinessQuerySpec.model_validate(view['query_spec']), dialect, min(get_settings().query_max_rows, 1000))}) AS {alias}"
+    base_sql = _saved_view_base_sql(
+        view["sql"], BusinessQuerySpec.model_validate(view["query_spec"]),
+        dialect, min(get_settings().query_max_rows, 1000),
+    )
     conditions = []
     parameters = {}
     if request.search:
@@ -693,7 +922,7 @@ def _saved_view_source(view, request, engine):
         if search_fields:
             conditions.append("(" + " OR ".join(search_fields) + ")")
             parameters["_search"] = f"%{request.search}%"
-    filter_dsl = _saved_view_filter_dsl(view)
+    filter_dsl = filter_dsl or _saved_view_filter_dsl(view, dialect, get_schema())
     filter_fields = {item.field: item for item in filter_dsl.filters}
     for index, item in enumerate(request.filters):
         definition = filter_fields.get(item.field)
@@ -736,7 +965,26 @@ def _saved_view_source(view, request, engine):
     date_ranges = [*request.date_ranges]
     if request.date_range:
         date_ranges.append(request.date_range)
-    for index, date_range in enumerate(date_ranges):
+    source_filter_fields = {item.field: item for item in filter_dsl.source_filters}
+    output_date_fields = {
+        item.field for item in filter_dsl.filters
+        if item.kind == "date" and "between" in item.operators
+    }
+    source_date_ranges = []
+    output_date_ranges = []
+    for date_range in date_ranges:
+        if date_range.field in source_filter_fields:
+            source_date_ranges.append(date_range)
+        elif date_range.field in output_date_fields:
+            output_date_ranges.append(date_range)
+        else:
+            raise ValueError(f"日期字段未配置在 DSL 中：{date_range.field}")
+    base_sql, source_parameters = _apply_source_date_ranges(
+        base_sql, source_date_ranges, source_filter_fields, dialect
+    )
+    parameters.update(source_parameters)
+    source = f"FROM ({base_sql}) AS {alias}"
+    for index, date_range in enumerate(output_date_ranges):
         definition = filter_fields.get(date_range.field)
         if not definition or definition.kind != "date" or "between" not in definition.operators:
             raise ValueError(f"日期字段未配置在 DSL 中：{date_range.field}")
@@ -751,6 +999,42 @@ def _saved_view_source(view, request, engine):
             parameters[parameter] = f"{date_range.end.isoformat()}T\uffff"
     where_sql = " WHERE " + " AND ".join(conditions) if conditions else ""
     return source, where_sql, parameters
+
+
+def _apply_source_date_ranges(sql, date_ranges, source_filter_fields, dialect):
+    if not date_ranges:
+        return sql, {}
+    query = sqlglot.parse_one(sql, read=dialect)
+    table_nodes = list(query.find_all(sqlglot.exp.Table))
+    parameters = {}
+    for index, date_range in enumerate(date_ranges):
+        definition = source_filter_fields.get(date_range.field)
+        if not definition or definition.kind != "date" or "between" not in definition.operators:
+            raise ValueError(f"源表日期字段未配置在 DSL 中：{date_range.field}")
+        table_name, column_name = date_range.field.split(".")
+        matches = [item for item in table_nodes if item.name.casefold() == table_name.casefold()]
+        if len(matches) != 1:
+            raise ValueError(f"源表日期字段未唯一出现在查询 SQL 中：{date_range.field}")
+        source_table = matches[0].alias_or_name
+        column = sqlglot.exp.column(column_name, table=source_table)
+        predicates = []
+        if date_range.start:
+            parameter = f"_source_date_{index}_start"
+            parameters[parameter] = date_range.start.isoformat()
+            predicates.append(sqlglot.exp.GTE(
+                this=column.copy(), expression=sqlglot.exp.Placeholder(this=parameter)
+            ))
+        if date_range.end:
+            parameter = f"_source_date_{index}_end"
+            parameters[parameter] = f"{date_range.end.isoformat()}T\uffff"
+            predicates.append(sqlglot.exp.LTE(
+                this=column.copy(), expression=sqlglot.exp.Placeholder(this=parameter)
+            ))
+        condition = predicates[0]
+        for predicate in predicates[1:]:
+            condition = sqlglot.exp.and_(condition, predicate)
+        query = query.where(condition, copy=False)
+    return query.sql(dialect=dialect), parameters
 
 
 def _parse_decimal_filter(value):

@@ -30,16 +30,18 @@
     .top-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #3d9b70; box-shadow: 0 0 0 3px #e6f2e9; }
     .workspace { display: grid; grid-template-columns: 245px minmax(0,1fr); max-width: 1440px; min-height: calc(100vh - 68px); margin: 0 auto; }
-    .sidebar { padding: 27px 17px 28px 25px; border-right: 1px solid var(--line); }
+    .sidebar { padding: 27px 17px 28px 25px; border-right: 1px solid var(--line); background: #fbfcfa; }
     .side-label { padding: 0 10px; margin: 8px 0 12px; color: #929b96; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
     .new-query { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border: 1px solid #dce3de; border-radius: 7px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: border-color .18s, transform .18s; }
     .new-query:hover { border-color: #9ab9ad; transform: translateY(-1px); }
     .examples { display: grid; gap: 4px; }
-    .saved-view-section { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
-    .saved-view-label { flex: 0 0 auto; color: #89928d; font-size: 11px; }
-    .saved-view-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
-    .saved-view-link { padding: 6px 10px; border: 1px solid #e1e6e1; border-radius: 99px; background: rgba(255,255,255,.65); color: #52605a; cursor: pointer; font-size: 11px; }
-    .saved-view-link:hover, .saved-view-link.active { border-color: #abc6ba; background: #fff; color: #285d4a; }
+    .saved-view-menu { display: grid; gap: 2px; padding: 4px; border: 1px solid #e5e9e5; border-radius: 8px; background: #fff; }
+    .saved-view-link { display: flex; width: 100%; align-items: center; gap: 9px; overflow: hidden; padding: 9px 10px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #4f5b55; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font-size: 12px; }
+    .saved-view-link::before { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #b5c3bb; content: ""; }
+    .saved-view-link::after { margin-left: auto; color: #9aa7a0; content: "›"; font-size: 16px; line-height: 1; }
+    .saved-view-link:hover { border-color: #e4ebe6; background: #f7faf7; color: var(--ink); }
+    .saved-view-link.active { border-color: #cce0d5; background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+    .saved-view-link.active::before { background: var(--accent); }
     .example { width: 100%; padding: 9px 10px; border: 0; border-radius: 6px; background: transparent; color: #4f5b55; text-align: left; font-size: 12px; line-height: 1.5; cursor: pointer; }
     .example:hover { background: #e9ede8; color: var(--ink); }
     .history { display: grid; gap: 3px; }
@@ -137,10 +139,13 @@
     @media (max-width: 760px) {
       .topbar { height: 58px; padding: 0 18px; }
       .workspace { display: block; min-height: calc(100vh - 58px); }
-      .sidebar { display: none; }
+      .sidebar { display: block; padding: 12px 18px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .sidebar > .side-label:not(:first-of-type), .sidebar .examples, .sidebar .history { display: none; }
+      .sidebar > .side-label:first-of-type { margin: 10px 0 6px; }
+      .saved-view-menu { display: flex; overflow-x: auto; gap: 7px; padding: 5px; }
+      .saved-view-link { width: auto; max-width: 190px; flex: 0 0 auto; }
       .main { padding: 39px 18px 48px; }
       .intro { font-size: 13px; }
-      .saved-view-section { align-items: flex-start; flex-direction: column; gap: 6px; }
       .result-head { display: block; }
       .mode { display: inline-block; margin-top: 8px; }
       .chart-canvas { height: 260px; }
@@ -157,6 +162,8 @@
     <div class="workspace">
       <aside class="sidebar" aria-label="查询导航">
         <button class="new-query" id="new-query" type="button"><span aria-hidden="true">＋</span> 新建查询</button>
+        <div class="side-label" style="margin-top:30px">常用数据</div>
+        <nav class="saved-view-menu" id="saved-views" aria-label="常用数据菜单"><div class="history-empty">暂无已保存视图</div></nav>
         <div class="side-label" style="margin-top:30px">试试这样问</div>
         <div class="examples" id="examples"><div class="history-empty">正在加载示例…</div></div>
         <div class="side-label" style="margin-top:30px">最近查询</div>
@@ -166,8 +173,7 @@
         <div class="content">
           <div class="eyebrow">TEXT TO SQL · DATA WORKSPACE</div>
           <h1>用一句话，找到数据答案。</h1>
-          <p class="intro">直接提问，查看查询结果与 SQL。需要经营建议时，在问题里注明“给出营销建议”。</p>
-          <div class="saved-view-section"><span class="saved-view-label">常用数据视图</span><nav class="saved-view-tabs" id="saved-views" aria-label="常用数据视图"><span class="history-empty">暂无已保存视图</span></nav></div>
+          <p class="intro" id="workspace-intro">直接提问，查看查询结果与 SQL。需要经营建议时，在问题里注明“给出营销建议”。</p>
           <form class="composer" id="query-form">
             <textarea id="question" maxlength="2000" placeholder="例如：各城市的客户数量是多少？" aria-label="输入数据问题"></textarea>
             <div class="composer-footer">
@@ -299,7 +305,34 @@
 
     function setLoading(loading, analysisRequested = false) {
       submitButton.disabled = loading;
-      $("#submit-label").textContent = loading ? (analysisRequested ? "查询与分析中…" : "查询中…") : "查询数据";
+      $("#submit-label").textContent = loading
+        ? (activeSavedView ? "筛选中…" : analysisRequested ? "查询与分析中…" : "查询中…")
+        : activeSavedView ? "筛选当前表格" : "查询数据";
+    }
+
+    function setComposerContext(view = null, filterFields = []) {
+      const availableFields = filterFields.map((item) => item.label || displayColumn(item.field));
+      const fieldSummary = availableFields.length ? ` · 可筛字段：${availableFields.join("、")}` : "";
+      const textField = filterFields.find((item) => item.kind === "text");
+      const numberField = filterFields.find((item) => item.kind === "number");
+      const dateField = filterFields.find((item) => item.kind === "date");
+      const examples = [
+        textField ? `按${textField.label || displayColumn(textField.field)}筛选 Shanghai` : "",
+        numberField ? `${numberField.label || displayColumn(numberField.field)}大于 1` : "",
+        dateField ? `按${dateField.label || displayColumn(dateField.field)}筛选 2026 年 9 月` : "",
+      ].filter(Boolean).join("；");
+      $("#workspace-intro").textContent = view
+        ? `当前数据：${view.name}。在上方输入筛选要求，只对下方表格生效，不会重新生成 SQL。${fieldSummary}`
+        : "直接提问，查看查询结果与 SQL。需要经营建议时，在问题里注明“给出营销建议”。";
+      questionInput.placeholder = view
+        ? `筛选“${view.name}”表格${examples ? `，例如：${examples}` : ""}`
+        : "例如：各城市的客户数量是多少？";
+      $("#session-hint").textContent = view
+        ? `自然语言只筛选当前表格 · 筛选范围受常用视图配置限制${fieldSummary}`
+        : "支持自然语言提问 · 最多返回 200 行";
+      $("#submit-label").textContent = view ? "筛选当前表格" : "查询数据";
+      $(".suggestion-label").hidden = Boolean(view);
+      $("#suggestions").hidden = Boolean(view);
     }
 
     function asksBusinessAdvice(text) {
@@ -311,8 +344,13 @@
       event.preventDefault();
       const question = questionInput.value.trim();
       if (!question || submitButton.disabled) return;
+      if (activeSavedView) {
+        await submitSavedViewQuestion(question);
+        return;
+      }
       activeSavedView = null;
       void loadSavedViews();
+      setComposerContext();
       const analysisRequested = analysisRequestedInSession || asksBusinessAdvice(question);
       analysisRequestedInSession = analysisRequested;
       setLoading(true, analysisRequested);
@@ -453,6 +491,7 @@
 
     function applySavedViewFilters() {
       if (!savedViewState) return;
+      savedViewState.naturalLanguage = "";
       savedViewState.search = $("#saved-search").value.trim();
       savedViewState.sortBy = $("#saved-sort-field").value;
       savedViewState.sortDirection = $("#saved-sort-direction").value;
@@ -507,7 +546,7 @@
       sessionId = null;
       analysisRequestedInSession = false;
       questionInput.value = "";
-      $("#session-hint").textContent = "支持自然语言提问 · 最多返回 200 行";
+      setComposerContext();
       result.innerHTML = '<div class="empty"><div class="empty-inner"><div class="empty-mark">⌕</div><div class="empty-title">答案会显示在这里</div><div class="empty-note">提交问题后，可查看摘要、SQL 和明细数据</div></div></div>';
       questionInput.focus();
     });
@@ -682,14 +721,62 @@
 
     function openSavedView(view) {
       activeSavedView = view.id;
+      setComposerContext(view);
       savedViewState = {
         search: "", filters: {},
         sortBy: "", sortDirection: "asc", page: 1, pageSize: 20,
-        filterFields: [],
+        filterFields: [], naturalLanguage: "",
       };
       savedViewData = null;
       loadSavedViews();
       void runSavedView(view.id, 1);
+    }
+
+    async function submitSavedViewQuestion(question) {
+      const view = savedViews.find((item) => item.id === activeSavedView);
+      if (!view || !savedViewState) return;
+      let notice = $("#saved-view-filter-notice");
+      if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "saved-view-filter-notice";
+        notice.className = "notice";
+        const toolbar = $("#saved-view-toolbar");
+        if (toolbar) result.insertBefore(notice, toolbar);
+      }
+      notice.hidden = false;
+      notice.className = "notice";
+      notice.textContent = `正在把问题解析为“${view.name}”的表格筛选…`;
+      setLoading(true);
+      try {
+        const data = await api(`/api/v1/saved-views/${encodeURIComponent(view.id)}/ask`, {
+          method: "POST",
+          body: JSON.stringify({
+            question,
+            sort_by: savedViewState.sortBy || null,
+            sort_direction: savedViewState.sortDirection,
+            page_size: savedViewState.pageSize,
+          }),
+        });
+        savedViewState.search = data.search || "";
+        savedViewState.filters = {};
+        (data.applied_filters || []).forEach((item) => {
+          savedViewState.filters[item.field] = { operator: item.operator, value: item.value };
+        });
+        (data.applied_date_ranges || []).forEach((item) => {
+          savedViewState.filters[item.field] = { start: item.start || "", end: item.end || "" };
+        });
+        savedViewState.naturalLanguage = data.applied_question || question;
+        renderSavedView(data);
+      } catch (error) {
+        const currentNotice = $("#saved-view-filter-notice");
+        if (currentNotice) {
+          currentNotice.className = "notice error";
+          currentNotice.textContent = error.message || "无法筛选当前表格。";
+        }
+      } finally {
+        setLoading(false);
+        questionInput.focus();
+      }
     }
 
     async function runSavedView(viewId, page) {
@@ -711,7 +798,12 @@
     function renderSavedView(data) {
       savedViewData = data;
       excelSheets = data.columns?.length ? [{ name: data.name, columns: data.columns, rows: data.rows || [], column_labels: labelsForColumns(data.columns) }] : [];
-      savedViewState.filterFields = data.filter_dsl?.filters || [];
+      savedViewState.filterFields = [
+        ...(data.filter_dsl?.filters || []),
+        ...(data.filter_dsl?.source_filters || []),
+      ];
+      const activeView = savedViews.find((item) => item.id === activeSavedView);
+      if (activeView) setComposerContext(activeView, savedViewState.filterFields);
       const operatorLabels = { contains: "包含", equals: "等于", gte: "大于等于", lte: "小于等于" };
       const filterControls = savedViewState.filterFields.map((definition, index) => {
         const value = savedViewState.filters[definition.field] || {};
@@ -732,7 +824,10 @@
       const toolbar = `<form class="saved-view-toolbar" id="saved-view-toolbar"><label class="saved-view-control">全文检索<input id="saved-search" value="${escapeHtml(savedViewState.search)}" placeholder="搜索当前数据"></label>${filterControls}${filterHint}<label class="saved-view-control">排序字段<select id="saved-sort-field">${sortOptions}</select></label><label class="saved-view-control">方向<select id="saved-sort-direction"><option value="asc" ${savedViewState.sortDirection === "asc" ? "selected" : ""}>升序</option><option value="desc" ${savedViewState.sortDirection === "desc" ? "selected" : ""}>降序</option></select></label><button class="primary" type="button" data-apply-saved-view>应用</button><button class="copy-btn" type="button" data-export-excel>导出筛选结果 Excel</button></form>`;
       const pages = Math.max(1, Math.ceil(data.total / data.page_size));
       const pager = `<div class="saved-view-pager"><span>${data.total} 行 · ${data.duration_ms} ms</span><button class="copy-btn" type="button" data-saved-page="${data.page - 1}" ${data.page <= 1 ? "disabled" : ""}>上一页</button><span>第 ${data.page} / ${pages} 页</span><button class="copy-btn" type="button" data-saved-page="${data.page + 1}" ${data.page >= pages ? "disabled" : ""}>下一页</button></div>`;
-      result.innerHTML = `<div class="result-head"><div><h2 class="result-title">${escapeHtml(data.name)}</h2><div class="result-meta"><span>${escapeHtml(data.question)}</span><span>只读查询</span></div></div></div>${toolbar}${renderTable(data.columns, data.rows)}${pager}`;
+      const naturalNotice = savedViewState.naturalLanguage
+        ? `<div class="summary"><strong>已按自然语言筛选：</strong>${escapeHtml(savedViewState.naturalLanguage)}</div>`
+        : '<div class="notice" id="saved-view-filter-notice" hidden></div>';
+      result.innerHTML = `<div class="result-head"><div><h2 class="result-title">${escapeHtml(data.name)}</h2><div class="result-meta"><span>${escapeHtml(data.question)}</span><span>只读查询</span></div></div></div>${naturalNotice}${toolbar}${renderTable(data.columns, data.rows)}${pager}`;
     }
 
     async function downloadExcel(button) {
