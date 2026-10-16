@@ -1,5 +1,11 @@
 """Deterministic checks that compare planned business intent with generated SQL."""
 
+# 本模块是 Text2SQL 的“语义校验”层：SQLGlot 的 AST 安全校验负责拦截危险语句，
+# 而这里回答另一个问题——“这条 SQL 真的答对了用户的问题吗”。
+# 核心思路：把 LLM 生成的 SQL 解析成 SQLGlot 表达式树（AST，即树状的语法结构），
+# 再与结构化查询意图（BusinessQuerySpec：指标/维度/筛选/时间/排序）逐项比对，
+# 每项比对产出一条 SemanticCheck；调用方据此放行执行，或发起最多一次的“有界修复”。
+
 from __future__ import annotations
 
 import re
@@ -13,19 +19,27 @@ from sqlglot.errors import ParseError
 from app.schemas import BusinessQuerySpec, QueryFilter, SemanticCheck
 
 
+# 角色说明：当查询意图只有时间起止日期、没指明过滤哪个日期字段时，调用方用它从
+# SQL 谓词和真实数据库 Schema 中自动推断该字段（结果写回 spec.time_range.field）。
+# 推断不到或候选有歧义时返回 None，宁可放弃也不猜错。
 def infer_time_range_field(sql: str, dialect: str, schema: list[dict[str, Any]]) -> str | None:
     """Infer a missing time field only when SQL has one unambiguous date predicate."""
+    # 把 SQL 解析成 SQLGlot 表达式树；解析失败说明 SQL 本身有问题，直接放弃推断。
     try:
         query = sqlglot.parse_one(sql, read=dialect)
     except ParseError:
         return None
+    # args 存放表达式树的各个子句（WHERE、GROUP BY 等）；没有 WHERE 就谈不上时间过滤。
     where = query.args.get("where")
     if not where:
         return None
+    # 先建立“别名 → 真实表名”映射，后面把列还原成 表.列 时要用。
     aliases = _table_aliases(query)
     candidates: set[str] = set()
+    # 第一轮：收集形如 列 比较符 'YYYY-MM-DD' 的条件，把其中的列记为候选日期字段。
     comparison_types = (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE)
     for comparison in where.find_all(*comparison_types):
+        # 比较两侧都看：一侧应是列，另一侧应是（或包含）日期字符串字面量。
         for side, other in ((comparison.this, comparison.expression), (comparison.expression, comparison.this)):
             literal_values = [
                 _literal_value(value)
@@ -37,8 +51,10 @@ def infer_time_range_field(sql: str, dialect: str, schema: list[dict[str, Any]])
                 for value in literal_values
             ):
                 continue
+            # 一侧可能是单个列，也可能是函数调用（如 DATE(created_at)），把其中所有列都收为候选。
             for column in ([side] if isinstance(side, exp.Column) else list(side.find_all(exp.Column))):
                 candidates.add(_resolve_column(column, aliases))
+    # 第二轮：BETWEEN '日期1' AND '日期2' 同样说明该列在按时间过滤。
     for between in where.find_all(exp.Between):
         literals = [
             _literal_value(between.args.get(key))
@@ -50,6 +66,7 @@ def infer_time_range_field(sql: str, dialect: str, schema: list[dict[str, Any]])
         for column in ([between.this] if isinstance(between.this, exp.Column) else list(between.this.find_all(exp.Column))):
             candidates.add(_resolve_column(column, aliases))
 
+    # 第三轮：拿候选列对照真实 Schema——只有 SQL 实际用到的表、列名或类型带日期特征的列才算数。
     valid = set()
     used_tables = set(aliases.values())
     for table in schema:
@@ -67,10 +84,16 @@ def infer_time_range_field(sql: str, dialect: str, schema: list[dict[str, Any]])
                 for token in ("date", "time", "timestamp", "created_at", "updated_at")
             ):
                 valid.add(key)
+    # 只有恰好找到一个无歧义候选才返回；0 个或多个都不返回，避免误判。
     return next(iter(valid)) if len(valid) == 1 else None
 
 
 def _is_inclusive_single_day(time_range: Any) -> bool:
+    """判断时间范围是否是“起止同一天且结束日含边界”的完整单日范围。
+
+    只有这种范围才允许用 `日期字段 = '某天'` 的等值条件等价表示上下界，
+    供时间筛选校验时决定是否放宽为日期等值匹配。
+    """
     if not time_range.start or not time_range.end or not time_range.end_inclusive:
         return False
     try:
@@ -78,9 +101,13 @@ def _is_inclusive_single_day(time_range: Any) -> bool:
         end = date.fromisoformat(time_range.end)
     except ValueError:
         return False
+    # 起止是同一天、且写法本身就是标准 ISO 日期（不含时间部分）才算完整单日。
     return start == end and start.isoformat() == time_range.start and end.isoformat() == time_range.end
 
 
+# 角色说明：本模块的主入口，在 SQL 执行前调用。逐项核对 LLM 生成的 SQL 是否落实了
+# 结构化意图 spec 的每条要求——指标口径、分组维度、筛选条件、时间范围、排序、行数限制、
+# 所需数据表及表间关系；每项产出一条 SemanticCheck，调用方据此放行或发起一次有界修复。
 def validate_sql_semantics(
     sql: str,
     spec: BusinessQuerySpec,
@@ -88,7 +115,8 @@ def validate_sql_semantics(
     schema: list[dict[str, Any]],
     catalog: dict[str, Any],
 ) -> list[SemanticCheck]:
-    """Check metric, dimension, filter, time, sort, and relationship requirements."""
+    """逐项核对 SQL 和用户要求：统计项、分组字段、筛选、时间、排序和表关联。"""
+    # 第一步：解析成表达式树；解析失败或不是 SELECT 语句直接判不通过。
     try:
         query = sqlglot.parse_one(sql, read=dialect)
     except ParseError:
@@ -96,20 +124,20 @@ def validate_sql_semantics(
     if not isinstance(query, exp.Select):
         return [SemanticCheck(name="query_type", passed=False, detail="只支持 SELECT 查询。")]
 
+    # 预处理：建立别名映射并读取唯一指标目录。
     aliases = _table_aliases(query)
     selected = _select_expressions(query)
     checks: list[SemanticCheck] = []
-    semantic_metrics = catalog.get("semantic", {}).get("metrics", [])
-    registry_metrics = catalog.get("registry", {}).get("metrics", [])
-    metrics = _merge_metrics(semantic_metrics, registry_metrics)
-    metric_lookup = _metric_lookup(metrics)
+    metric_lookup = _metric_lookup(catalog.get("metrics", []))
     required_tables: set[str] = set()
 
+    # —— 指标校验：确认 SQL 按语义目录定义的口径计算每个指标（如 SUM(orders.amount)）。
     for requested in spec.metrics:
         metric = metric_lookup.get(_key(requested))
         if metric is None:
             checks.append(SemanticCheck(name=f"metric:{requested}", passed=False, detail=f"指标 {requested} 不在语义目录中。"))
             continue
+        # 在 SELECT 输出项里按指标名找别名，再递归比对表达式内容与目录口径是否一致。
         metric_name = str(metric.get("name", requested))
         alias_expr = selected.get(_key(metric_name))
         if alias_expr is None or not _matches_metric_expression(
@@ -118,10 +146,12 @@ def validate_sql_semantics(
             checks.append(SemanticCheck(name=f"metric:{metric_name}", passed=False, detail=f"SQL 未按目录定义输出指标 {metric_name}。"))
         else:
             checks.append(SemanticCheck(name=f"metric:{metric_name}", passed=True, detail=f"SQL 指标表达式与 {metric_name} 的目录口径一致。"))
-        required_tables.update(str(table).lower() for table in metric.get("tables", []) if table)
+        # 顺便登记指标依赖的数据表，最后统一检查 SQL 是否全部引用。
         required_tables.update(_tables_in_expression(str(metric.get("expression", "")), dialect))
+        # 目录若登记了指标的必需筛选（如 status = 'paid'），SQL 必须带上。
         required_filter = metric.get("filters")
         if required_filter:
+            required_tables.update(_tables_in_expression(str(required_filter), dialect))
             passed = _has_filter(query, str(required_filter), dialect, aliases, include_joins=True)
             checks.append(SemanticCheck(
                 name=f"metric_filter:{metric_name}",
@@ -129,10 +159,12 @@ def validate_sql_semantics(
                 detail="指标必需筛选条件已应用。" if passed else f"SQL 缺少指标 {metric_name} 的必需筛选条件：{required_filter}。",
             ))
 
+    # —— 维度校验：每个分组维度既要出现在 SELECT 里，也要参与 GROUP BY。
     for dimension in spec.dimensions:
         required = _field_key(dimension)
         present_in_select = any(_contains_field(expression, required, aliases) for expression in selected.values())
         group = query.args.get("group")
+        # 聚合粒度：SELECT 里有聚合函数（SUM/COUNT 等）时，非聚合列必须进 GROUP BY，粒度才成立。
         has_aggregate = any(expression.find(exp.AggFunc) for expression in selected.values())
         present_in_group = not has_aggregate or bool(
             group
@@ -155,6 +187,7 @@ def validate_sql_semantics(
         if "." in dimension:
             required_tables.add(dimension.split(".", 1)[0].lower())
 
+    # —— 普通筛选校验：问题提到的每个筛选条件都要能在 SQL 中找到依据。
     for item in spec.filters:
         passed = _has_filter(query, item, dialect, aliases)
         checks.append(SemanticCheck(
@@ -165,6 +198,7 @@ def validate_sql_semantics(
         if "." in item.field:
             required_tables.add(item.field.split(".", 1)[0].lower())
 
+    # —— 时间范围校验：结束边界允许两种等价写法：<= 当天，或 < 次日（整日包含）。
     if spec.time_range:
         time_filter = spec.time_range
         if not time_filter.field:
@@ -186,6 +220,7 @@ def validate_sql_semantics(
                         value=time_filter.end,
                     )
                 ]
+                # 结束日期含边界时，额外接受“< 次日零点”这种等价写法。
                 if time_filter.end_inclusive:
                     try:
                         end_date = date.fromisoformat(time_filter.end[:10])
@@ -215,6 +250,7 @@ def validate_sql_semantics(
             if "." in time_filter.field:
                 required_tables.add(time_filter.field.split(".", 1)[0].lower())
 
+    # —— 排序校验：字段和方向都要与要求一致（如按销售额降序）。
     if spec.order_by:
         order = query.args.get("order")
         order_items = order.expressions if order else []
@@ -230,6 +266,7 @@ def validate_sql_semantics(
                 detail="排序字段和方向一致。" if matched else f"SQL 未满足 {requested.field} {requested.direction.upper()} 排序要求。",
             ))
 
+    # —— 行数限制校验：LIMIT 必须存在且数值不超过用户要求。
     if spec.limit is not None:
         limit = query.args.get("limit")
         passed = bool(limit and _literal_int(limit.expression) is not None and _literal_int(limit.expression) <= spec.limit)
@@ -239,6 +276,7 @@ def validate_sql_semantics(
             detail="查询行数限制不超过用户要求。" if passed else f"SQL 未满足最多返回 {spec.limit} 行的要求。",
         ))
 
+    # —— 表与关系校验：指标/维度/时间用到的表都要出现，JOIN 关系只认真实 Schema 外键。
     if required_tables:
         actual_tables = set(aliases.values())
         present = required_tables.issubset(actual_tables)
@@ -247,22 +285,30 @@ def validate_sql_semantics(
             passed=present,
             detail="指标和维度所需的数据表均已引用。" if present else f"SQL 缺少所需表：{', '.join(sorted(required_tables - actual_tables))}。",
         ))
-        for relation in catalog.get("semantic", {}).get("relationships", []):
-            source = str(relation.get("from", "")).lower()
-            target = str(relation.get("to", "")).lower()
+        for relation in _schema_relationships(schema):
+            source = relation["source"]
+            target = relation["target"]
             if source in required_tables and target in required_tables:
-                passed = _has_relationship(query, relation.get("join", ""), dialect)
+                passed = all(
+                    _has_relationship(query, join, dialect)
+                    for join in relation["joins"]
+                )
                 checks.append(SemanticCheck(
                     name=f"relationship:{source}:{target}",
                     passed=passed,
-                    detail="关联条件符合业务关系目录。" if passed else f"SQL 未按目录中的关系连接 {source} 和 {target}。",
+                    detail="关联条件符合数据库外键。" if passed else f"SQL 未按数据库外键连接 {source} 和 {target}。",
                 ))
+    # 问题没有任何可核对约束时，视为整体通过。
     return checks or [SemanticCheck(name="semantic_spec", passed=True, detail="问题未指定可验证的语义约束。")]
 
 
+# 角色说明：SQL 执行成功后调用的事后校验。拿真实返回的列名，
+# 确认计划中的指标和维度确实出现在结果里，防止“SQL 能跑但答非所问”。
 def validate_result_shape(
     spec: BusinessQuerySpec, columns: list[str], sql: str | None = None, dialect: str = "sqlite"
 ) -> list[SemanticCheck]:
+    """查询完成后检查结果列，确认用户要看的统计项和分组字段确实返回了。"""
+    # 结果列名统一规范化成小写集合，方便比对。
     available = {_key(column) for column in columns}
     checks = []
     for metric in spec.metrics:
@@ -274,6 +320,7 @@ def validate_result_shape(
         ))
     for dimension in spec.dimensions:
         field = dimension.rsplit(".", 1)[-1]
+        # 维度输出可能带别名（如 DATE_TRUNC(...) AS order_month），先从 SQL 里找出这些候选名。
         output_names = {_key(field)}
         if sql:
             try:
@@ -293,17 +340,8 @@ def validate_result_shape(
     return checks
 
 
-def _merge_metrics(*collections: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    merged: dict[str, dict[str, Any]] = {}
-    for collection in collections:
-        for metric in collection:
-            name = str(metric.get("name", ""))
-            if name:
-                merged[name] = {**merged.get(name, {}), **metric}
-    return list(merged.values())
-
-
 def _metric_lookup(metrics: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """建立“指标名/中文名/别名 → 指标定义”的查找表；键统一经 _key 规范化，大小写无关。"""
     lookup = {}
     for metric in metrics:
         for value in (metric.get("name"), metric.get("label"), *metric.get("aliases", [])):
@@ -312,13 +350,34 @@ def _metric_lookup(metrics: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return lookup
 
 
+def _schema_relationships(schema: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Read join relationships only from foreign keys reported by the live database schema."""
+    relationships = []
+    for table in schema:
+        source = str(table.get("name", "")).casefold()
+        for relation in table.get("relationships", []):
+            target = str(relation.get("references_table", "")).casefold()
+            columns = relation.get("columns", [])
+            referenced_columns = relation.get("references_columns", [])
+            if not source or not target or not columns or len(columns) != len(referenced_columns):
+                continue
+            joins = [
+                f"{source}.{column} = {target}.{referenced_column}"
+                for column, referenced_column in zip(columns, referenced_columns)
+            ]
+            relationships.append({"source": source, "target": target, "joins": joins})
+    return relationships
+
+
 def _select_expressions(query: exp.Select) -> dict[str, exp.Expression]:
+    """收集 SELECT 输出项，返回“别名或列名 → 表达式”映射，供指标/维度/排序比对复用。"""
     expressions = {}
     for item in query.expressions:
         expression = item.this if isinstance(item, exp.Alias) else item
         alias = item.alias if isinstance(item, exp.Alias) else ""
         if alias:
             expressions[_key(alias)] = expression
+        # 没有别名的普通列也按列名登记一份，保证 ORDER BY 直接引用列名时能查到。
         if isinstance(expression, exp.Column):
             expressions.setdefault(_key(expression.name), expression)
     return expressions
@@ -332,11 +391,14 @@ def _matches_metric_expression(
     schema: list[dict[str, Any]],
     query: exp.Select,
 ) -> bool:
+    """比对 SQL 输出的指标表达式与目录定义是否等价：两边规范化后比较文本。"""
+    # 目录表达式可能带 WHERE 说明文字，比较时只取表达式主体。
     expected = expected.split(" where ", 1)[0]
     try:
         expected_expression = sqlglot.parse_one(expected, read=dialect)
     except ParseError:
         return False
+    # 两边都必须恰好有一个聚合函数，且函数类型相同（如都是 SUM、都是 COUNT）。
     actual_aggregates = list(actual.find_all(exp.AggFunc))
     expected_aggregates = list(expected_expression.find_all(exp.AggFunc))
     if not actual_aggregates or not expected_aggregates:
@@ -349,6 +411,7 @@ def _matches_metric_expression(
     actual_expression = actual.copy()
     actual_aggregate = next(actual_expression.find_all(exp.AggFunc))
     expected_argument = expected_aggregate.this
+    # 等价放宽：没有外连接时，COUNT(*) 与 COUNT(非空列) 统计结果相同，允许替换后再比。
     if (
         isinstance(actual_aggregate, exp.Count)
         and isinstance(actual_aggregate.this, exp.Star)
@@ -357,6 +420,7 @@ def _matches_metric_expression(
         and _metric_count_column_is_non_nullable(expected_argument, schema, aliases, query)
     ):
         actual_aggregate.set("this", expected_argument.copy())
+    # 统一表前缀后比较文本，相等即认为口径一致。
     return _normalize_metric_expression(actual_expression, aliases) == _normalize_metric_expression(
         expected_expression, {}
     )
@@ -368,6 +432,11 @@ def _metric_count_column_is_non_nullable(
     aliases: dict[str, str],
     query: exp.Select,
 ) -> bool:
+    """判断 COUNT 的参数列是否必然非空（主键或 NOT NULL 列）。
+
+    只有列非空且查询不含 LEFT/RIGHT/FULL 外连接时，COUNT(列) 才等价于 COUNT(*)。
+    """
+    # 外连接会产生 NULL 行，COUNT(列) 会比 COUNT(*) 少，此时不能做等价替换。
     if any(str(join.args.get("side") or "").upper() in {"LEFT", "RIGHT", "FULL"} for join in query.find_all(exp.Join)):
         return False
     columns = list(argument.find_all(exp.Column))
@@ -386,9 +455,11 @@ def _metric_count_column_is_non_nullable(
     return False
 
 
+# “别名解析”示例：把 t.amount 里的别名 t 还原成真实表名，这是两条等价 SQL 能比较相等的前提。
 def _normalize_metric_expression(
     expression: exp.Expression, aliases: dict[str, str]
 ) -> exp.Expression:
+    """把表达式中列的表前缀统一为真实表名（无前缀的单表列也补上），返回规范化副本。"""
     normalized = expression.copy()
     for column in normalized.find_all(exp.Column):
         if column.table:
@@ -402,6 +473,7 @@ def _normalize_metric_expression(
 
 
 def _tables_in_expression(expression: str, dialect: str) -> set[str]:
+    """解析一段表达式文本，返回其中引用到的表名集合（解析失败返回空集合）。"""
     try:
         parsed = sqlglot.parse_one(expression, read=dialect)
     except ParseError:
@@ -409,7 +481,9 @@ def _tables_in_expression(expression: str, dialect: str) -> set[str]:
     return {column.table.lower() for column in parsed.find_all(exp.Column) if column.table}
 
 
+# 别名解析的基础：每个表登记两条映射——“真实表名 → 真实表名”与“别名 → 真实表名”。
 def _table_aliases(query: exp.Select) -> dict[str, str]:
+    """收集 FROM/JOIN 里的所有表，返回“别名或表名 → 真实表名”的映射。"""
     aliases = {}
     for table in query.find_all(exp.Table):
         name = table.name.lower()
@@ -419,24 +493,29 @@ def _table_aliases(query: exp.Select) -> dict[str, str]:
 
 
 def _field_key(field: str) -> str:
+    """规范化“表.列”形式的字段名：两段分别去引号并转小写，得到统一比较用的键。"""
     return ".".join(_key(part) for part in field.split(".", 1))
 
 
 def _key(value: str) -> str:
+    """去掉首尾空白和常见引号后转小写，实现大小写与引号写法无关的标识符比较。"""
     return value.strip().strip('"`[]').casefold()
 
 
 def _resolve_column(column: exp.Column, aliases: dict[str, str]) -> str:
+    """把列解析成规范的“表.列”字符串：有前缀就还原成真实表名，单表无前缀只返回列名。"""
     table = aliases.get(column.table.lower(), column.table.lower()) if column.table else ""
     return f"{table}.{_key(column.name)}" if table else _key(column.name)
 
 
 def _field_matches_column(column: exp.Column, expected: str, aliases: dict[str, str]) -> bool:
+    """判断某个列节点是否就是期望字段，容忍 SQL 里省略表前缀的写法。"""
     normalized = _field_key(expected)
     if _resolve_column(column, aliases) == normalized:
         return True
     if "." not in normalized:
         return _key(column.name) == normalized
+    # 列没写表前缀、且整个查询恰好只用了期望的这张表时，也视为同一列。
     expected_table, expected_column = normalized.split(".", 1)
     used_tables = set(aliases.values())
     return (
@@ -446,11 +525,14 @@ def _field_matches_column(column: exp.Column, expected: str, aliases: dict[str, 
     )
 
 
+# find_all 是 SQLGlot 的 AST 遍历方式：在表达式子树中深度优先找出所有指定类型的节点。
 def _contains_field(expression: exp.Expression, required: str, aliases: dict[str, str]) -> bool:
+    """遍历表达式子树中的所有列节点，只要有一个匹配期望字段就返回 True。"""
     return any(_field_matches_column(column, required, aliases) for column in expression.find_all(exp.Column))
 
 
 def _literal_value(expression: exp.Expression) -> Any:
+    """从 SQLGlot 字面量节点取出对应的 Python 值（字符串/数字/布尔/NULL），取不到返回 None。"""
     if isinstance(expression, exp.Literal):
         if expression.is_string:
             return expression.this
@@ -465,6 +547,7 @@ def _literal_value(expression: exp.Expression) -> Any:
     return None
 
 
+# 结构化筛选的操作符名 → SQLGlot 对应比较表达式节点类型的映射。
 _OPERATORS: dict[str, type[exp.Expression]] = {
     "=": exp.EQ,
     "!=": exp.NEQ,
@@ -481,6 +564,7 @@ def _matches_filter(
     aliases: dict[str, str],
     allow_date_equality: bool = False,
 ) -> bool:
+    """判断单个谓词是否蕴含请求的筛选条件（谓词为真时请求的条件必然也成立）。"""
     operator_type = _OPERATORS.get(requested.operator)
     comparison_types = (operator_type,) if operator_type else ()
     # A date equality is a valid lower and upper bound for an inclusive
@@ -493,6 +577,7 @@ def _matches_filter(
         right = comparison.expression
         left_columns = [left] if isinstance(left, exp.Column) else list(left.find_all(exp.Column))
         right_columns = [right] if isinstance(right, exp.Column) else list(right.find_all(exp.Column))
+        # 允许字面量在左、列在右的写法（如 '2024-01-01' <= created_at），但要求方向翻转后一致。
         if not left_columns and right_columns and isinstance(left, exp.Literal):
             left, right = right, left
             left_columns = right_columns
@@ -526,6 +611,7 @@ def _matches_filter(
                 or str(_literal_value(right)) == str(requested.value)
             ):
                 return True
+    # BETWEEN low AND high 等价于 >= low 且 <= high，按对应边界匹配即可。
     if requested.operator in {">=", ">", "<=", "<"}:
         for between in ([expression] if isinstance(expression, exp.Between) else []):
             columns = [between.this] if isinstance(between.this, exp.Column) else list(between.this.find_all(exp.Column))
@@ -536,6 +622,7 @@ def _matches_filter(
                 boundary = between.args.get("low") if requested.operator in {">=", ">"} else between.args.get("high")
                 if boundary is not None and str(_literal_value(boundary)) == str(requested.value):
                     return requested.operator in {">=", "<="}
+    # IN 筛选：列匹配，且从表达式里取出的值列表与请求一致。
     if requested.operator in {"in", "not_in"}:
         candidates = [expression] if isinstance(expression, exp.In) else []
         for node in candidates:
@@ -547,6 +634,7 @@ def _matches_filter(
                 actual = [_literal_value(value) for value in node.expressions]
                 if actual == requested.value:
                     return True
+    # LIKE 模糊匹配：要求模式字符串完全一致。
     if requested.operator == "like":
         for node in ([expression] if isinstance(expression, exp.Like) else []):
             if isinstance(node.this, exp.Column) and _field_matches_column(node.this, requested.field, aliases):
@@ -562,6 +650,12 @@ def _has_filter(
     include_joins: bool = False,
     allow_date_equality: bool = False,
 ) -> bool:
+    """在整个查询中寻找“请求的筛选条件已被应用”的证据。
+
+    证据来源：WHERE 子句，以及 include_joins=True 时的 JOIN ON 条件——
+    内连接的 ON 与 WHERE 在过滤效果上等价。
+    """
+    # 请求为字符串时（目录里的筛选 SQL），先解析成若干 QueryFilter，要求全部满足。
     if isinstance(requested, QueryFilter):
         filter_spec = requested
     else:
@@ -584,6 +678,7 @@ def _has_filter(
             for item in filter_specs
         )
 
+    # WHERE 是第一处证据；内连接的 ON 也算（过滤效果等价），LEFT 连接仅当筛被连接表的字段时算。
     predicates = [query.args.get("where")]
     if include_joins:
         expected_table = filter_spec.field.split(".", 1)[0].casefold() if "." in filter_spec.field else ""
@@ -612,12 +707,17 @@ def _has_filter(
 
 
 def _required_filter_specs(expression: exp.Expression) -> list[QueryFilter] | None:
+    """把目录登记的筛选 SQL（如 orders.status = 'paid'）解析成 QueryFilter 列表。
+
+    仅支持纯 AND 连接的简单比较；遇到 OR 或复杂结构返回 None，表示无法可靠判定。
+    """
     if isinstance(expression, (exp.Where, exp.Having)):
         return _required_filter_specs(expression.this)
     if isinstance(expression, exp.And):
         left = _required_filter_specs(expression.this)
         right = _required_filter_specs(expression.expression)
         return [*left, *right] if left and right else None
+    # OR 会削弱约束（无法要求所有分支同时成立），直接放弃判定。
     if isinstance(expression, exp.Or):
         return None
 
@@ -631,6 +731,7 @@ def _required_filter_specs(expression: exp.Expression) -> list[QueryFilter] | No
     right = expression.expression
     columns = [left] if isinstance(left, exp.Column) else []
     value = _literal_value(right)
+    # 字面量在左、列在右时交换两侧并翻转比较符方向。
     if not columns and isinstance(right, exp.Column):
         columns = [right]
         value = _literal_value(left)
@@ -650,19 +751,23 @@ def _predicate_implies_filter(
     aliases: dict[str, str],
     allow_date_equality: bool = False,
 ) -> bool:
+    """递归判断一个布尔谓词是否蕴含请求的筛选条件（按 AND/OR/NOT 分别处理）。"""
     if isinstance(predicate, (exp.Where, exp.Having)):
         return _predicate_implies_filter(predicate.this, requested, aliases, allow_date_equality)
+    # AND：任意一支分支蕴含即可（整条条件为真时该分支必为真）。
     if isinstance(predicate, exp.And):
         return _predicate_implies_filter(
             predicate.this, requested, aliases, allow_date_equality
         ) or _predicate_implies_filter(
             predicate.expression, requested, aliases, allow_date_equality
         )
+    # OR：必须两支分支都蕴含（否则可能只走到不含该筛选的那一支）。
     if isinstance(predicate, exp.Or):
         return all(
             _predicate_implies_filter(branch, requested, aliases, allow_date_equality)
             for branch in (predicate.this, predicate.expression)
         )
+    # NOT (col IN (...)) 等价于 NOT_IN 筛选，这是唯一支持的 NOT 形式。
     if isinstance(predicate, exp.Not):
         if requested.operator == "not_in":
             return _matches_filter(
@@ -682,10 +787,29 @@ def _order_matches(
     aliases: dict[str, str],
     selected: dict[str, exp.Expression],
 ) -> bool:
+    """判断一个 ORDER BY 项是否满足要求的排序字段与方向（支持多种引用写法）。"""
     expression = order_item.this if isinstance(order_item, exp.Ordered) else order_item
+    # 先比方向：ORDER BY 未写 ASC/DESC 时默认升序。
     actual_direction = "desc" if isinstance(order_item, exp.Ordered) and order_item.args.get("desc") else "asc"
     if actual_direction != direction.lower():
         return False
+    # 情形一：ORDER BY 的表达式与某个 SELECT 输出项完全相同（如按聚合指标排序）。
+    target = selected.get(field)
+    if target is not None and _normalize_metric_expression(expression, aliases) == (
+        _normalize_metric_expression(target, aliases)
+    ):
+        return True
+    # 情形二：按日期函数排序（如 DATE_TRUNC），要求 SELECT 里有完全相同的表达式。
+    if isinstance(expression, exp.Func) and expression.sql_name() in {
+        "DATE", "DATE_TRUNC", "TIMESTAMP_TRUNC", "TIME_TO_STR", "TS_OR_DS_TO_DATE",
+    }:
+        normalized = _normalize_metric_expression(expression, aliases)
+        return any(
+            _contains_field(projected, field, aliases)
+            and normalized == _normalize_metric_expression(projected, aliases)
+            for projected in selected.values()
+        )
+    # 情形三：按列名或 SELECT 别名排序。
     if isinstance(expression, exp.Column):
         direct_match = (
             _resolve_column(expression, aliases) == field
@@ -699,6 +823,7 @@ def _order_matches(
         if direct_match:
             return True
         return _key(expression.name) in selected and _contains_field(selected[_key(expression.name)], field, aliases)
+    # 情形四：ORDER BY 1 这类按输出列序号的排序。
     if isinstance(expression, exp.Literal) and expression.is_int:
         index = int(expression.this) - 1
         return 0 <= index < len(selected) and _contains_field(list(selected.values())[index], field, aliases)
@@ -708,14 +833,17 @@ def _order_matches(
 
 
 def _has_relationship(query: exp.Select, relationship: str, dialect: str) -> bool:
+    """检查 SQL 的 JOIN 条件是否符合目录登记的表关系（如 orders.customer_id = customers.id）。"""
     try:
         expected = sqlglot.parse_one(relationship, read=dialect)
     except ParseError:
         return False
+    # 目录里的关系必须恰好是两个列的等式。
     expected_columns = list(expected.find_all(exp.Column))
     if len(expected_columns) != 2:
         return False
     expected_pair = {_field_key(f"{column.table}.{column.name}") for column in expected_columns}
+    # 收集 FROM 和 JOIN 里的表，要求关系涉及的两张表都真实出现。
     direct_aliases: dict[str, str] = {}
     from_clause = query.args.get("from")
     sources = ([from_clause.this] if from_clause is not None else []) + [
@@ -728,6 +856,7 @@ def _has_relationship(query: exp.Select, relationship: str, dialect: str) -> boo
     expected_tables = {column.table.casefold() for column in expected_columns}
     if not expected_tables.issubset(set(direct_aliases.values())):
         return False
+    # 在每个 JOIN 的 ON 条件里找等式；列对相等（不区分左右顺序）即通过。
     for join in query.args.get("joins") or []:
         if not isinstance(join.this, exp.Table):
             continue
@@ -744,6 +873,7 @@ def _has_relationship(query: exp.Select, relationship: str, dialect: str) -> boo
 
 
 def _literal_int(expression: exp.Expression) -> int | None:
+    """从整数字面量节点取出 int 值；不是整数字面量时返回 None。"""
     if not isinstance(expression, exp.Literal) or not expression.is_int:
         return None
     try:

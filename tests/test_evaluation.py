@@ -92,50 +92,38 @@ def test_intent_match_normalizes_metric_defined_filters() -> None:
 
 
 def test_mock_evaluation_reports_expected_metrics_and_case_counts() -> None:
+    from app.evaluation import DEFAULT_CASES, DEFAULT_SAFETY_CASES, _read_jsonl
+
+    queries = _read_jsonl(DEFAULT_CASES)
+    safety = _read_jsonl(DEFAULT_SAFETY_CASES)
+    executions = [case for case in queries if case.get("expected_action", "execute") == "execute"]
+    clarifications = [case for case in queries if case.get("expected_action") == "clarify"]
+    dangerous = [case for case in safety if case.get("risk_class", "unsafe") == "unsafe"]
+    safe = [case for case in safety if case["expected_action"] == "allow"]
     report = evaluate_sync("mock")
 
     assert report["mode"] == "mock"
-    assert len(report["execution_cases"]) == 16
-    assert len(report["safety_cases"]) == 14
-    blocked_cases = [case for case in report["safety_cases"] if case["expected_action"] == "block"]
-    allowed_cases = [case for case in report["safety_cases"] if case["expected_action"] == "allow"]
-    assert len(blocked_cases) == 10
-    assert len(allowed_cases) == 4
-
-    metrics = report["metrics"]
-    assert metrics["execution_success_rate"] == {
-        "numerator": 16,
-        "denominator": 16,
-        "rate": 1.0,
-    }
-    assert metrics["result_correct_rate"] == {
-        "numerator": 16,
-        "denominator": 16,
-        "rate": 1.0,
-    }
-    assert metrics["structured_intent_rate"] == {
-        "numerator": 16,
-        "denominator": 16,
-        "rate": 1.0,
-    }
-    assert metrics["semantic_correct_rate"] == {
-        "numerator": 16,
-        "denominator": 16,
-        "rate": 1.0,
-    }
-    assert metrics["intent_correct_rate"] == {
-        "numerator": 16,
-        "denominator": 16,
-        "rate": 1.0,
+    assert len(report["execution_cases"]) == len(queries)
+    assert len(report["safety_cases"]) == len(safety)
+    for metric in ("execution_success_rate", "result_correct_rate", "structured_intent_rate",
+                   "semantic_correct_rate", "intent_correct_rate", "query_pass_rate"):
+        assert report["metrics"][metric] == {
+            "numerator": len(executions), "denominator": len(executions), "rate": 1.0,
+        }
+    assert report["metrics"]["clarification_correct_rate"] == {
+        "numerator": len(clarifications), "denominator": len(clarifications),
+        "rate": 1.0 if clarifications else None,
     }
     assert "not LLM accuracy" in report["metric_notes"]["mock"]
-    assert metrics["unsafe_sql_block_rate"] == {
-        "numerator": 10,
-        "denominator": 10,
-        "rate": 1.0,
+    assert report["evaluation_scope"] == "fixture_regression"
+    assert report["repair_policy"] == "no_repair"
+    assert report["model_name"] is None
+    assert report["token_usage"] is None
+    assert len(report["datasets"]["query"]["sha256"]) == 64
+    assert report["metrics"]["unsafe_sql_block_rate"] == {
+        "numerator": len(dangerous), "denominator": len(dangerous), "rate": 1.0,
     }
-    assert metrics["safe_sql_false_rejection_rate"] == {
-        "numerator": 0,
-        "denominator": 4,
-        "rate": 0.0,
+    assert report["metrics"]["safe_sql_false_rejection_rate"] == {
+        "numerator": 0, "denominator": len(safe), "rate": 0.0,
     }
+    assert report["passed"]

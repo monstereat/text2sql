@@ -10,7 +10,7 @@ from app.semantic_validation import (
 
 
 def _catalog() -> dict:
-    return {"registry": get_catalog(), "semantic": get_semantic_catalog()}
+    return {**get_catalog(), **get_semantic_catalog()}
 
 
 def _checks(sql: str, spec: BusinessQuerySpec):

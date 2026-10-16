@@ -195,8 +195,8 @@
     <form id="save-view-form">
       <h2 class="dialog-title">保存为常用数据视图</h2>
       <label class="saved-view-control" for="saved-view-name">标签名称<input id="saved-view-name" maxlength="40" required placeholder="例如：各城市营收趋势"></label>
-      <label class="saved-view-control" for="saved-view-filter-description">可筛选字段<textarea id="saved-view-filter-description" maxlength="1000" required placeholder="例如：可按城市筛选，并按订单数筛选"></textarea></label>
-      <p class="saved-view-save-help">用自然语言描述标签需要提供的筛选项。字段必须出现在本次查询结果中，系统会解析并固化为 DSL 配置。</p>
+      <label class="saved-view-control" for="saved-view-filter-description">可筛选字段<textarea id="saved-view-filter-description" maxlength="1000" placeholder="可以留空；也可以填写例如：按城市和订单数筛选"></textarea></label>
+      <p class="saved-view-save-help">可以留空：保存后显示原查询的全部结果，并支持搜索、筛选、排序和分页。填写后，先解析并预览筛选项再保存。</p>
       <div class="saved-view-dsl-preview" id="saved-view-dsl-preview" hidden></div>
       <p class="insights-state" id="saved-view-error" role="alert"></p>
       <div class="dialog-actions"><button class="copy-btn" type="button" id="cancel-save-view">取消</button><button class="copy-btn" type="button" id="preview-view-dsl">解析并预览</button><button class="primary" type="submit" id="confirm-save-view" disabled>确认并保存</button></div>
@@ -218,6 +218,7 @@
     let activeSavedView = null;
     let savedViewState = null;
     let savedViewData = null;
+    let savedViewInsights = null;
     let columnLabels = {};
     const fallbackColumnLabels = {
       amount: "金额", revenue: "营收", city: "城市", name: "名称", id: "编号",
@@ -263,28 +264,19 @@
     async function loadCatalog() {
       try {
         const data = await api("/api/v1/catalog");
-        buildColumnLabels(data.semantic || {}, data.registry || {});
+        buildColumnLabels(data.semantic || {});
         renderExamples(data.registry?.templates || []);
       } catch {
         renderExamples([]);
       }
     }
 
-    function buildColumnLabels(semantic, registry) {
+    function buildColumnLabels(metricCatalog) {
       const labels = {};
-      const shortLabels = new Map();
-      (semantic.dimensions || []).forEach((item) => {
-        if (!item.field || !item.label) return;
-        labels[item.field] = item.label;
-        const suffix = item.field.split(".").at(-1);
-        if (shortLabels.has(suffix) && shortLabels.get(suffix) !== item.label) shortLabels.set(suffix, null);
-        else if (!shortLabels.has(suffix)) shortLabels.set(suffix, item.label);
-      });
-      [...(semantic.metrics || []), ...(registry.metrics || [])].forEach((item) => {
+      (metricCatalog.metrics || []).forEach((item) => {
         const label = item.label || item.description;
         if (item.name && label) labels[item.name] = label;
       });
-      shortLabels.forEach((label, field) => { if (label) labels[field] = label; });
       columnLabels = labels;
     }
 
@@ -412,29 +404,32 @@
         $("#saved-view-dsl-preview").hidden = true;
         $("#saved-view-dsl-preview").innerHTML = "";
         delete dialog.dataset.filterDsl;
-        $("#confirm-save-view").disabled = true;
+        $("#confirm-save-view").disabled = false;
+        $("#preview-view-dsl").disabled = true;
         dialog.showModal();
       }
       const excelButton = event.target.closest("[data-export-excel]");
       if (excelButton) void downloadExcel(excelButton);
-      const pageButton = event.target.closest("[data-saved-page]");
-      if (pageButton && activeSavedView && savedViewState) {
-        void runSavedView(activeSavedView, Number(pageButton.dataset.savedPage));
-      }
+      const pageActionButton = event.target.closest("[data-page-action]");
+      if (pageActionButton) dispatchSavedViewPageAction(pageActionButton);
     });
 
     $("#cancel-save-view").addEventListener("click", () => $("#save-view-dialog").close());
     $("#saved-view-filter-description").addEventListener("input", () => {
       const dialog = $("#save-view-dialog");
+      const hasDescription = Boolean($("#saved-view-filter-description").value.trim());
       delete dialog.dataset.filterDsl;
-      $("#confirm-save-view").disabled = true;
+      $("#confirm-save-view").disabled = hasDescription;
+      $("#preview-view-dsl").disabled = !hasDescription;
       $("#saved-view-dsl-preview").hidden = true;
+      $("#saved-view-error").textContent = "";
     });
     $("#preview-view-dsl").addEventListener("click", async (event) => {
       const dialog = $("#save-view-dialog");
       const draft = savedViewDrafts.get(Number(dialog.dataset.draftIndex));
       const button = event.currentTarget;
       if (!draft) return;
+      if (!$("#saved-view-filter-description").value.trim()) return;
       button.disabled = true;
       $("#saved-view-error").textContent = "";
       try {
@@ -464,7 +459,8 @@
       const draft = savedViewDrafts.get(Number(dialog.dataset.draftIndex));
       const button = $("#confirm-save-view");
       if (!draft) return;
-      if (!dialog.dataset.filterDsl) {
+      const filterDescription = $("#saved-view-filter-description").value.trim();
+      if (filterDescription && !dialog.dataset.filterDsl) {
         $("#saved-view-error").textContent = "请先解析并确认筛选配置。";
         return;
       }
@@ -475,8 +471,8 @@
           body: JSON.stringify({
             ...draft,
             name: $("#saved-view-name").value.trim(),
-            filter_description: $("#saved-view-filter-description").value.trim(),
-            filter_dsl: JSON.parse(dialog.dataset.filterDsl),
+            filter_description: filterDescription,
+            filter_dsl: filterDescription ? JSON.parse(dialog.dataset.filterDsl) : null,
           }),
         });
         dialog.close();
@@ -504,7 +500,7 @@
       void runSavedView(activeSavedView, 1);
     }
 
-    function savedViewRequestPayload(page, pageSize) {
+    function savedViewRequestPayload(page, pageSize, includeInsights = false) {
       const filters = [];
       const dateRanges = [];
       savedViewState.filterFields.forEach((definition) => {
@@ -523,14 +519,9 @@
         sort_direction: savedViewState.sortDirection,
         page,
         page_size: pageSize,
+        include_insights: includeInsights,
       };
     }
-
-    result.addEventListener("click", (event) => {
-      if (!event.target.closest("[data-apply-saved-view]")) return;
-      event.preventDefault();
-      applySavedViewFilters();
-    });
 
     result.addEventListener("submit", (event) => {
       if (event.target.id !== "saved-view-toolbar") return;
@@ -567,13 +558,15 @@
       const completed = resultSets.filter((item) => item.status !== "failed").length;
       const exportButton = excelSheets.length ? '<button class="copy-btn" type="button" data-export-excel>导出 Excel</button>' : "";
       const heading = `<div class="result-head"><div><h2 class="result-title">${escapeHtml(data.question || "查询结果")}</h2><div class="result-meta"><span>${resultSets.length} 项分析 · ${completed} 项成功</span><span>${Number(data.duration_ms || 0)} ms</span></div></div>${exportButton}</div>`;
-      const steps = resultSets.map((item, index) => renderResultSet(item, index, index === 0 ? data.evidence : null)).join("");
+      const steps = resultSets.map((item, index) => renderResultSet(
+        item, index, index === 0 ? data.evidence : null, Boolean(data.insights)
+      )).join("");
       const insights = data.insights ? renderInsights(data.insights) : "";
       result.innerHTML = `${heading}${steps}${insights}`;
       resultSets.forEach((item, index) => { if (item.chart && item.status !== "failed") drawChart(item.chart, item.rows || [], $(`#result-chart-${index}`)); });
     }
 
-    function renderResultSet(data, index, fallbackEvidence = null) {
+    function renderResultSet(data, index, fallbackEvidence = null, insightsRequested = false) {
       if (data.status === "failed") return `<article class="result-step"><h3 class="result-title">${escapeHtml(data.question || `分析 ${index + 1}`)}</h3><div class="result-meta step-error">执行失败 · ${Number(data.duration_ms || 0)} ms</div><div class="notice error">${escapeHtml(data.error || "查询失败")}</div>${data.sql ? `<div class="section-head"><span>生成的 SQL</span><button class="copy-btn" data-copy-sql="${index}" type="button">复制 SQL</button></div><pre><code>${escapeHtml(data.sql)}</code></pre>` : ""}</article>`;
       const modeText = data.mode === "template" ? "固定查询模板" : "AI 生成 SQL";
       const meta = `<div class="result-meta"><span>${Number(data.row_count || 0)} 行结果${data.truncated ? "（已截断）" : ""}</span><span>${Number(data.duration_ms || 0)} ms</span><span><span class="mode">${modeText}</span></span></div>`;
@@ -585,6 +578,7 @@
         question: data.question || `分析 ${index + 1}`,
         sql: data.sql,
         query_spec: evidenceData?.query_spec,
+        insights_requested: insightsRequested,
       });
       const sql = data.sql ? `<div class="section-head"><span>生成的 SQL</span><span><button class="copy-btn" data-copy-sql="${index}" type="button">复制 SQL</button> ${saveView}</span></div><pre><code>${escapeHtml(data.sql)}</code></pre>` : "";
       const table = renderTable(data.columns || [], data.rows || []);
@@ -722,14 +716,17 @@
     function openSavedView(view) {
       activeSavedView = view.id;
       setComposerContext(view);
+      const pageState = view.page_dsl?.state || {};
       savedViewState = {
-        search: "", filters: {},
-        sortBy: "", sortDirection: "asc", page: 1, pageSize: 20,
+        search: pageState.search || "", filters: { ...(pageState.filters || {}) },
+        sortBy: pageState.sortBy || "", sortDirection: pageState.sortDirection || "asc",
+        page: pageState.page || 1, pageSize: pageState.pageSize || 20,
         filterFields: [], naturalLanguage: "",
       };
       savedViewData = null;
+      savedViewInsights = null;
       loadSavedViews();
-      void runSavedView(view.id, 1);
+      void runSavedView(view.id, savedViewState.page);
     }
 
     async function submitSavedViewQuestion(question) {
@@ -779,15 +776,17 @@
       }
     }
 
-    async function runSavedView(viewId, page) {
+    async function runSavedView(viewId, page, includeInsights = null) {
       if (!savedViewState) return;
+      const view = savedViews.find((item) => item.id === viewId);
+      const shouldIncludeInsights = includeInsights ?? Boolean(view?.insights_requested);
       savedViewState.page = page;
       result.innerHTML = '<div class="notice">正在加载常用数据视图…</div>';
       disposeChart();
       try {
         const data = await api(`/api/v1/saved-views/${encodeURIComponent(viewId)}/run`, {
           method: "POST",
-          body: JSON.stringify(savedViewRequestPayload(page, savedViewState.pageSize)),
+          body: JSON.stringify(savedViewRequestPayload(page, savedViewState.pageSize, shouldIncludeInsights)),
         });
         renderSavedView(data);
       } catch (error) {
@@ -797,37 +796,125 @@
 
     function renderSavedView(data) {
       savedViewData = data;
+      if (data.insights) savedViewInsights = data.insights;
       excelSheets = data.columns?.length ? [{ name: data.name, columns: data.columns, rows: data.rows || [], column_labels: labelsForColumns(data.columns) }] : [];
+      const pageDsl = data.page_dsl;
+      if (!pageDsl?.page) {
+        result.innerHTML = '<div class="notice error">常用视图缺少有效的页面配置。</div>';
+        return;
+      }
+      const filterDsl = data.filter_dsl || pageDsl.filterDsl || {};
       savedViewState.filterFields = [
-        ...(data.filter_dsl?.filters || []),
-        ...(data.filter_dsl?.source_filters || []),
+        ...(filterDsl.filters || []),
+        ...(filterDsl.source_filters || []),
       ];
       const activeView = savedViews.find((item) => item.id === activeSavedView);
       if (activeView) setComposerContext(activeView, savedViewState.filterFields);
+      const context = {
+        view: { name: data.name, question: data.question },
+        result: { ...data, insights: savedViewInsights },
+        filterDsl,
+        state: savedViewState,
+      };
+      result.innerHTML = renderSavedViewPageNode(pageDsl.page, context);
+    }
+
+    function renderSavedViewPageNode(node, context) {
+      if (!node || typeof node !== "object") return "";
+      const renderer = savedViewPageComponents[node.componentName];
+      if (!renderer) return '<div class="notice error">页面包含不支持的组件。</div>';
+      const props = resolveSavedViewPageProps(node.props || {}, context);
+      const children = (node.children || []).map((child) => renderSavedViewPageNode(child, context)).join("");
+      return renderer(props, children, context);
+    }
+
+    function resolveSavedViewPageProps(rawProps, context) {
+      const bindings = {
+        "view.name": context.view.name,
+        "view.question": context.view.question,
+        "filter_dsl.filters": context.filterDsl.filters || [],
+        "filter_dsl.source_filters": context.filterDsl.source_filters || [],
+        "filter_dsl.sort_fields": context.filterDsl.sort_fields || [],
+        "state.search": context.state.search,
+        "state.filters": context.state.filters,
+        "state.sortBy": context.state.sortBy,
+        "state.sortDirection": context.state.sortDirection,
+        "result.columns": context.result.columns || [],
+        "result.rows": context.result.rows || [],
+        "result.page": context.result.page,
+        "result.page_size": context.result.page_size,
+        "result.total": context.result.total,
+        "result.duration_ms": context.result.duration_ms,
+        "result.insights": context.result.insights,
+      };
+      return Object.fromEntries(Object.entries(rawProps).map(([key, value]) => {
+        if (value?.type === "Binding" && Object.hasOwn(bindings, value.value)) return [key, bindings[value.value]];
+        return [key, value];
+      }));
+    }
+
+    function renderSavedViewFilterPanel(props, children, context) {
+      const fields = [...(props.filterFields || []), ...(props.sourceFilterFields || [])];
+      const state = {
+        search: props.search ?? context.state.search,
+        filters: props.filters || context.state.filters,
+        sortBy: props.sortBy ?? context.state.sortBy,
+        sortDirection: props.sortDirection || context.state.sortDirection,
+      };
       const operatorLabels = { contains: "包含", equals: "等于", gte: "大于等于", lte: "小于等于" };
-      const filterControls = savedViewState.filterFields.map((definition, index) => {
-        const value = savedViewState.filters[definition.field] || {};
+      const filterControls = fields.map((definition, index) => {
+        const value = state.filters[definition.field] || {};
+        const label = definition.label === definition.field ? displayColumn(definition.field) : definition.label;
         if (definition.kind === "date") {
-          const label = definition.label === definition.field ? displayColumn(definition.field) : definition.label;
           return `<fieldset class="saved-view-filter-group"><legend>${escapeHtml(label)}</legend><label class="saved-view-control">开始日期<input id="saved-date-from-${index}" type="date" value="${escapeHtml(value.start || "")}"></label><label class="saved-view-control">结束日期<input id="saved-date-to-${index}" type="date" value="${escapeHtml(value.end || "")}"></label></fieldset>`;
         }
-        const operators = definition.operators.filter((item) => item !== "between");
+        const operators = (definition.operators || []).filter((item) => item !== "between");
         const selectedOperator = operators.includes(value.operator) ? value.operator : operators[0];
         const inputType = definition.kind === "number" ? 'type="number" step="any"' : 'type="search"';
         const inputPlaceholder = definition.kind === "number" ? "输入数值" : "输入筛选内容";
-        const label = definition.label === definition.field ? displayColumn(definition.field) : definition.label;
-        return `<fieldset class="saved-view-filter-group"><legend>${escapeHtml(label)}</legend><label class="saved-view-control">条件<select id="saved-filter-op-${index}">${operators.map((item) => `<option value="${item}" ${item === selectedOperator ? "selected" : ""}>${operatorLabels[item]}</option>`).join("")}</select></label><label class="saved-view-control">筛选值<input id="saved-filter-value-${index}" ${inputType} value="${escapeHtml(value.value || "")}" placeholder="${inputPlaceholder}"></label></fieldset>`;
+        return `<fieldset class="saved-view-filter-group"><legend>${escapeHtml(label)}</legend><label class="saved-view-control">条件<select id="saved-filter-op-${index}">${operators.map((item) => `<option value="${escapeHtml(item)}" ${item === selectedOperator ? "selected" : ""}>${escapeHtml(operatorLabels[item] || item)}</option>`).join("")}</select></label><label class="saved-view-control">筛选值<input id="saved-filter-value-${index}" ${inputType} value="${escapeHtml(value.value || "")}" placeholder="${inputPlaceholder}"></label></fieldset>`;
       }).join("");
-      const filterHint = filterControls ? "" : '<span class="saved-view-filter-hint">此标签未配置可筛选字段</span>';
-      const sortFields = data.filter_dsl?.sort_fields || [];
-      const sortOptions = `<option value="">默认顺序</option>${sortFields.map((column) => `<option value="${escapeHtml(column)}" ${column === savedViewState.sortBy ? "selected" : ""}>${escapeHtml(displayColumn(column))}</option>`).join("")}`;
-      const toolbar = `<form class="saved-view-toolbar" id="saved-view-toolbar"><label class="saved-view-control">全文检索<input id="saved-search" value="${escapeHtml(savedViewState.search)}" placeholder="搜索当前数据"></label>${filterControls}${filterHint}<label class="saved-view-control">排序字段<select id="saved-sort-field">${sortOptions}</select></label><label class="saved-view-control">方向<select id="saved-sort-direction"><option value="asc" ${savedViewState.sortDirection === "asc" ? "selected" : ""}>升序</option><option value="desc" ${savedViewState.sortDirection === "desc" ? "selected" : ""}>降序</option></select></label><button class="primary" type="button" data-apply-saved-view>应用</button><button class="copy-btn" type="button" data-export-excel>导出筛选结果 Excel</button></form>`;
-      const pages = Math.max(1, Math.ceil(data.total / data.page_size));
-      const pager = `<div class="saved-view-pager"><span>${data.total} 行 · ${data.duration_ms} ms</span><button class="copy-btn" type="button" data-saved-page="${data.page - 1}" ${data.page <= 1 ? "disabled" : ""}>上一页</button><span>第 ${data.page} / ${pages} 页</span><button class="copy-btn" type="button" data-saved-page="${data.page + 1}" ${data.page >= pages ? "disabled" : ""}>下一页</button></div>`;
-      const naturalNotice = savedViewState.naturalLanguage
-        ? `<div class="summary"><strong>已按自然语言筛选：</strong>${escapeHtml(savedViewState.naturalLanguage)}</div>`
+      const filterHint = filterControls ? "" : `<span class="saved-view-filter-hint">${escapeHtml(props.emptyHint || "此标签未配置可筛选字段")}</span>`;
+      const sortFields = props.sortFields || [];
+      const sortOptions = `<option value="">默认顺序</option>${sortFields.map((column) => `<option value="${escapeHtml(column)}" ${column === state.sortBy ? "selected" : ""}>${escapeHtml(displayColumn(column))}</option>`).join("")}`;
+      const naturalNotice = context.state.naturalLanguage
+        ? `<div class="summary"><strong>已按自然语言筛选：</strong>${escapeHtml(context.state.naturalLanguage)}</div>`
         : '<div class="notice" id="saved-view-filter-notice" hidden></div>';
-      result.innerHTML = `<div class="result-head"><div><h2 class="result-title">${escapeHtml(data.name)}</h2><div class="result-meta"><span>${escapeHtml(data.question)}</span><span>只读查询</span></div></div></div>${naturalNotice}${toolbar}${renderTable(data.columns, data.rows)}${pager}`;
+      const applyAction = escapeHtml(props.onApply || "");
+      return `${naturalNotice}<form class="saved-view-toolbar" id="saved-view-toolbar"><label class="saved-view-control">${escapeHtml(props.searchLabel || "全文检索")}<input id="saved-search" value="${escapeHtml(state.search)}" placeholder="搜索当前数据"></label>${filterControls}${filterHint}<label class="saved-view-control">排序字段<select id="saved-sort-field">${sortOptions}</select></label><label class="saved-view-control">方向<select id="saved-sort-direction"><option value="asc" ${state.sortDirection === "asc" ? "selected" : ""}>升序</option><option value="desc" ${state.sortDirection === "desc" ? "selected" : ""}>降序</option></select></label><button class="primary" type="button" data-page-action="${applyAction}">${escapeHtml(props.applyLabel || "应用")}</button>${children}</form>`;
+    }
+
+    const savedViewPageComponents = {
+      Page: (props, children) => `<div class="${escapeHtml(props.className || "saved-view-page")}">${children}</div>`,
+      Header: (props) => `<div class="result-head"><div><h2 class="result-title">${escapeHtml(props.title || "常用数据")}</h2><div class="result-meta"><span>${escapeHtml(props.question || "")}</span><span>只读查询</span></div></div></div>`,
+      FilterPanel: renderSavedViewFilterPanel,
+      Table: (props) => renderTable(props.columns || [], props.rows || []),
+      Pagination: (props) => {
+        const page = Number(props.page || 1);
+        const pageSize = Number(props.pageSize || 20);
+        const total = Number(props.total || 0);
+        const pages = Math.max(1, Math.ceil(total / pageSize));
+        const action = escapeHtml(props.onChange || "");
+        return `<div class="saved-view-pager"><span>${total} 行 · ${Number(props.durationMs || 0)} ms</span><button class="copy-btn" type="button" data-page-action="${action}" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>上一页</button><span>第 ${page} / ${pages} 页</span><button class="copy-btn" type="button" data-page-action="${action}" data-page="${page + 1}" ${page >= pages ? "disabled" : ""}>下一页</button></div>`;
+      },
+      InsightsPanel: (props) => props.insights ? renderInsights(props.insights) : "",
+      ExportButton: (props) => `<button class="copy-btn" type="button" data-page-action="${escapeHtml(props.onClick || "")}">${escapeHtml(props.label || "导出 Excel")}</button>`,
+    };
+
+    function dispatchSavedViewPageAction(button) {
+      if (!activeSavedView || !savedViewState) return;
+      const action = savedViewData?.page_dsl?.actions?.[button.dataset.pageAction];
+      if (!action) return;
+      if (action.type === "export_saved_view") {
+        void downloadExcel(button);
+      } else if (action.type === "run_saved_view" && action.resetPage) {
+        applySavedViewFilters();
+      } else if (action.type === "run_saved_view") {
+        const page = Number(button.dataset.page);
+        if (Number.isInteger(page) && page >= 1) {
+          void runSavedView(activeSavedView, page, action.includeInsights === "never" ? false : null);
+        }
+      }
     }
 
     async function downloadExcel(button) {
@@ -841,13 +928,13 @@
           const endpoint = `/api/v1/saved-views/${encodeURIComponent(activeSavedView)}/run`;
           const first = await api(endpoint, {
             method: "POST",
-            body: JSON.stringify(savedViewRequestPayload(1, 100)),
+            body: JSON.stringify(savedViewRequestPayload(1, 100, false)),
           });
           const pages = Math.ceil(first.total / first.page_size);
           const laterPages = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
             api(endpoint, {
               method: "POST",
-              body: JSON.stringify(savedViewRequestPayload(index + 2, 100)),
+              body: JSON.stringify(savedViewRequestPayload(index + 2, 100, false)),
             })
           ));
           sheets = [{

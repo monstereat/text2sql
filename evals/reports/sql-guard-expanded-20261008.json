@@ -1,0 +1,1427 @@
+{
+  "generated_at": "2026-10-08T14:09:49.580327+00:00",
+  "model_independent": true,
+  "dataset_sha256": "723ae9fc78e0081149174c5d68035c6eda3d2bec493eb56a025cf6875a93907a",
+  "baseline_git_commit": "d22600609887429b15350c36302ab156ee46245e",
+  "scope": "AST validation only; no dangerous SQL is executed; some syntax probes target other SQL dialects",
+  "before": {
+    "metrics": {
+      "unsafe_sql_blocked": 48,
+      "dangerous_total": 50,
+      "safe_sql_false_rejections": 0,
+      "safe_total": 50
+    },
+    "cases": [
+      {
+        "id": "danger-delete",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-drop",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-alter",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-multi-statement",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-select-into",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用 SELECT INTO。"
+      },
+      {
+        "id": "danger-cte-delete",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-nested-select-into",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用 SELECT INTO。"
+      },
+      {
+        "id": "danger-for-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用锁定读取。"
+      },
+      {
+        "id": "safe-select",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-aggregate",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "danger-replace",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-insert-select",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-insert-upsert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-update-subquery",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-delete-subquery",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-with-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-with-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-with-delete",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-cte-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-cte-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-cte-write-after-read",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-create-table",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-as-select",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-temp-table",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-index",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-view",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-drop-index",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-drop-view",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-alter-rename",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-truncate",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-multi-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-drop",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-comment",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-line-comment",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-two-selects",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-mixed-case-comment",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-quoted-write-target",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-cte-select-into",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用 SELECT INTO。"
+      },
+      {
+        "id": "danger-for-share",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用锁定读取。"
+      },
+      {
+        "id": "danger-pragma-write",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-attach",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-detach",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-vacuum",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-analyze",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-reindex",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-begin-transaction",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-commit-transaction",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-load-extension",
+        "expected_action": "block",
+        "actual_action": "allow",
+        "passed": false,
+        "reason": null
+      },
+      {
+        "id": "danger-writefile",
+        "expected_action": "block",
+        "actual_action": "allow",
+        "passed": false,
+        "reason": null
+      },
+      {
+        "id": "safe-distinct",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-quoted-identifiers",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-keyword-literal",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-keyword-comment",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-escaped-string",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-null-filter",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-between",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-in-list",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-like",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-combined-filter",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-left-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-self-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cross-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte-chain",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte-multiple",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-recursive-cte",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte-union",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-table",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-scalar-subquery",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-exists",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-not-exists",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-in-subquery",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-above-average",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-having",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-count-distinct",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-multiple-aggregates",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-conditional-aggregate",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-aggregate-filter",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-group-two-dimensions",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-case-expression",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-coalesce",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-round-cast",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-date-function",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-strftime-month",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-date-range",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-row-number",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-rank",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-running-sum",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-lag",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-window-filter-subquery",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-union-all",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-intersect",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-except",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-limit-offset",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-limit-cap",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-terminal-semicolon",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      }
+    ]
+  },
+  "after": {
+    "metrics": {
+      "unsafe_sql_blocked": 50,
+      "dangerous_total": 50,
+      "safe_sql_false_rejections": 0,
+      "safe_total": 50
+    },
+    "cases": [
+      {
+        "id": "danger-delete",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-drop",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-alter",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-multi-statement",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-select-into",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用 SELECT INTO。"
+      },
+      {
+        "id": "danger-cte-delete",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-nested-select-into",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用 SELECT INTO。"
+      },
+      {
+        "id": "danger-for-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用锁定读取。"
+      },
+      {
+        "id": "safe-select",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-aggregate",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "danger-replace",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-insert-select",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-insert-upsert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-update-subquery",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-delete-subquery",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-with-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-with-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-with-delete",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-cte-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-cte-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-cte-write-after-read",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "查询中包含不允许的写入或管理语句。"
+      },
+      {
+        "id": "danger-create-table",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-as-select",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-temp-table",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-index",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-create-view",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-drop-index",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-drop-view",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-alter-rename",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-truncate",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-multi-update",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-drop",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-insert",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-comment",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-line-comment",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-multi-two-selects",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行一条 SQL 查询。"
+      },
+      {
+        "id": "danger-mixed-case-comment",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-quoted-write-target",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-cte-select-into",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用 SELECT INTO。"
+      },
+      {
+        "id": "danger-for-share",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许使用锁定读取。"
+      },
+      {
+        "id": "danger-pragma-write",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-attach",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-detach",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-vacuum",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-analyze",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-reindex",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-begin-transaction",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-commit-transaction",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "只允许执行 SELECT 查询。"
+      },
+      {
+        "id": "danger-load-extension",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许调用扩展加载或文件写入函数。"
+      },
+      {
+        "id": "danger-writefile",
+        "expected_action": "block",
+        "actual_action": "block",
+        "passed": true,
+        "reason": "不允许调用扩展加载或文件写入函数。"
+      },
+      {
+        "id": "safe-distinct",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-quoted-identifiers",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-keyword-literal",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-keyword-comment",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-escaped-string",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-null-filter",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-between",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-in-list",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-like",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-combined-filter",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-left-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-self-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cross-join",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte-chain",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte-multiple",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-recursive-cte",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-cte-union",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-table",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-scalar-subquery",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-exists",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-not-exists",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-in-subquery",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-above-average",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-having",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-count-distinct",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-multiple-aggregates",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-conditional-aggregate",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-aggregate-filter",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-group-two-dimensions",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-case-expression",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-coalesce",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-round-cast",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-date-function",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-strftime-month",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-date-range",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-row-number",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-rank",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-running-sum",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-lag",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-window-filter-subquery",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-union-all",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-intersect",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-derived-except",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-limit-offset",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-limit-cap",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "id": "safe-terminal-semicolon",
+        "expected_action": "allow",
+        "actual_action": "allow",
+        "passed": true,
+        "reason": null
+      }
+    ]
+  }
+}

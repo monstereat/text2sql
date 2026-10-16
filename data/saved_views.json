@@ -35,7 +35,84 @@
       "city": "text",
       "paid_order_count": "number"
     },
-    "created_at": "2026-10-01T06:05:34.879765+00:00"
+    "filter_dsl": {
+      "version": 1,
+      "filters": [
+        {
+          "field": "city",
+          "label": "城市",
+          "kind": "text",
+          "operators": [
+            "contains",
+            "equals"
+          ]
+        },
+        {
+          "field": "paid_order_count",
+          "label": "已支付订单数",
+          "kind": "number",
+          "operators": [
+            "equals",
+            "gte",
+            "lte"
+          ]
+        }
+      ],
+      "source_filters": [],
+      "sort_fields": [
+        "city",
+        "paid_order_count"
+      ]
+    },
+    "created_at": "2026-10-01T06:05:34.879765+00:00",
+    "schema_signature": [
+      {
+        "table": "customers",
+        "columns": [
+          {
+            "name": "city",
+            "type": "TEXT"
+          },
+          {
+            "name": "created_at",
+            "type": "TEXT"
+          },
+          {
+            "name": "id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "name",
+            "type": "TEXT"
+          }
+        ]
+      },
+      {
+        "table": "orders",
+        "columns": [
+          {
+            "name": "amount",
+            "type": "REAL"
+          },
+          {
+            "name": "created_at",
+            "type": "TEXT"
+          },
+          {
+            "name": "customer_id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "status",
+            "type": "TEXT"
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "b429604bfd5d4a60a2784b91dc88ca6f",
@@ -58,6 +135,268 @@
     "column_kinds": {
       "order_count": "number"
     },
-    "created_at": "2026-10-01T06:42:08.801131+00:00"
+    "filter_dsl": {
+      "version": 1,
+      "filters": [
+        {
+          "field": "order_count",
+          "label": "订单总数",
+          "kind": "number",
+          "operators": [
+            "equals",
+            "gte",
+            "lte"
+          ]
+        }
+      ],
+      "source_filters": [],
+      "sort_fields": [
+        "order_count"
+      ]
+    },
+    "created_at": "2026-10-01T06:42:08.801131+00:00",
+    "schema_signature": [
+      {
+        "table": "orders",
+        "columns": [
+          {
+            "name": "amount",
+            "type": "REAL"
+          },
+          {
+            "name": "created_at",
+            "type": "TEXT"
+          },
+          {
+            "name": "customer_id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "status",
+            "type": "TEXT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b185a40bcda140dd8d5b27ef48992d86",
+    "name": "查询订单明细，展示订单编号、客户编号、订单金额、订单状态和订单创建时间，按订单创",
+    "question": "查询订单明细，展示订单编号、客户编号、订单金额、订单状态和订单创建时间，按订单创建时间从新到旧排序。",
+    "sql": "SELECT orders.id, orders.customer_id, orders.amount, orders.status, orders.created_at FROM orders ORDER BY orders.created_at DESC",
+    "query_spec": {
+      "metrics": [],
+      "dimensions": [
+        "orders.id",
+        "orders.customer_id",
+        "orders.amount",
+        "orders.status",
+        "orders.created_at"
+      ],
+      "time_range": null,
+      "filters": [],
+      "order_by": [
+        {
+          "field": "orders.created_at",
+          "direction": "desc"
+        }
+      ],
+      "limit": null
+    },
+    "columns": [
+      "id",
+      "customer_id",
+      "amount",
+      "status",
+      "created_at"
+    ],
+    "column_kinds": {
+      "id": "number",
+      "customer_id": "number",
+      "amount": "number",
+      "status": "text",
+      "created_at": "date"
+    },
+    "filter_description": "按订单状态、订单金额和订单创建时间筛选",
+    "filter_dsl": {
+      "version": 1,
+      "filters": [
+        {
+          "field": "status",
+          "label": "订单状态",
+          "kind": "text",
+          "operators": [
+            "contains",
+            "equals"
+          ]
+        },
+        {
+          "field": "amount",
+          "label": "订单金额",
+          "kind": "number",
+          "operators": [
+            "equals",
+            "gte",
+            "lte"
+          ]
+        },
+        {
+          "field": "created_at",
+          "label": "订单创建时间",
+          "kind": "date",
+          "operators": [
+            "between"
+          ]
+        }
+      ],
+      "source_filters": [],
+      "sort_fields": [
+        "id",
+        "customer_id",
+        "amount",
+        "status",
+        "created_at"
+      ]
+    },
+    "created_at": "2026-10-16T11:34:56.166717+00:00",
+    "schema_signature": [
+      {
+        "table": "orders",
+        "columns": [
+          {
+            "name": "amount",
+            "type": "REAL"
+          },
+          {
+            "name": "created_at",
+            "type": "TEXT"
+          },
+          {
+            "name": "customer_id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "status",
+            "type": "TEXT"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "9a2d71ed564b4fd2b602636d21afe00a",
+    "name": "jack",
+    "question": "查询订单明细，展示订单编号、客户编号、订单金额、订单状态和订单创建时间，按订单创建时间从新到旧排序。",
+    "sql": "SELECT orders.id AS order_id, orders.customer_id, orders.amount, orders.status, orders.created_at FROM orders ORDER BY orders.created_at DESC",
+    "query_spec": {
+      "metrics": [],
+      "dimensions": [
+        "orders.id",
+        "orders.customer_id",
+        "orders.amount",
+        "orders.status",
+        "orders.created_at"
+      ],
+      "time_range": null,
+      "filters": [],
+      "order_by": [
+        {
+          "field": "orders.created_at",
+          "direction": "desc"
+        }
+      ],
+      "limit": null
+    },
+    "columns": [
+      "order_id",
+      "customer_id",
+      "amount",
+      "status",
+      "created_at"
+    ],
+    "column_kinds": {
+      "order_id": "number",
+      "customer_id": "number",
+      "amount": "number",
+      "status": "text",
+      "created_at": "date"
+    },
+    "filter_description": "按订单状态、订单金额和订单创建时间筛选",
+    "filter_dsl": {
+      "version": 1,
+      "filters": [
+        {
+          "field": "status",
+          "label": "订单状态",
+          "kind": "text",
+          "operators": [
+            "contains",
+            "equals"
+          ]
+        },
+        {
+          "field": "amount",
+          "label": "订单金额",
+          "kind": "number",
+          "operators": [
+            "equals",
+            "gte",
+            "lte"
+          ]
+        },
+        {
+          "field": "created_at",
+          "label": "订单创建时间",
+          "kind": "date",
+          "operators": [
+            "between"
+          ]
+        }
+      ],
+      "source_filters": [],
+      "sort_fields": [
+        "order_id",
+        "customer_id",
+        "amount",
+        "status",
+        "created_at"
+      ]
+    },
+    "created_at": "2026-10-16T11:36:11.773555+00:00",
+    "schema_signature": [
+      {
+        "table": "orders",
+        "columns": [
+          {
+            "name": "amount",
+            "type": "REAL"
+          },
+          {
+            "name": "created_at",
+            "type": "TEXT"
+          },
+          {
+            "name": "customer_id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "id",
+            "type": "INTEGER"
+          },
+          {
+            "name": "status",
+            "type": "TEXT"
+          }
+        ]
+      }
+    ]
   }
 ]

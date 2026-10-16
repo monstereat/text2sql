@@ -1,17 +1,3 @@
-metrics:
-  - name: order_count
-    description: 订单总数
-    expression: COUNT(orders.id)
-    table: orders
-  - name: paid_order_count
-    description: 已支付订单数
-    expression: COUNT(orders.id) where orders.status = 'paid'
-    table: orders
-  - name: paid_revenue
-    description: 已支付订单金额总和
-    expression: SUM(orders.amount) where orders.status = 'paid'
-    table: orders
-
 templates:
   - name: paid_order_count
     description: 查询已支付订单数

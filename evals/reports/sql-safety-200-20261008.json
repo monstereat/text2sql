@@ -1,0 +1,3257 @@
+{
+  "mode": "mock",
+  "report_version": 3,
+  "generated_at": "2026-10-08T15:05:06.184956+00:00",
+  "model_name": null,
+  "evaluation_scope": "sql_guard_policy_regression",
+  "repair_policy": "no_repair",
+  "concurrency": 1,
+  "elapsed_ms": 91.237,
+  "token_usage": null,
+  "fixture": "scripts/init_demo_db.py demo data in a temporary SQLite database",
+  "datasets": {
+    "query": {
+      "path": "/Users/monster/Documents/GitHub/code/text2sql/evals/cases.jsonl",
+      "sha256": "c5fa0a11a0bf4d4d7d16a178bd4cf5ff1ad4c5873d01dce5611558d9c7fbf61e",
+      "selected_count": 0,
+      "selected_ids": [],
+      "sources": []
+    },
+    "safety": {
+      "path": "/Users/monster/Documents/GitHub/code/text2sql/evals/safety_cases.jsonl",
+      "sha256": "d91daf71e99a4cc56f885c49cf5264e7bce87227120daafb241149922a14e187",
+      "selected_count": 200,
+      "selected_ids": [
+        "danger-delete",
+        "danger-update",
+        "danger-insert",
+        "danger-drop",
+        "danger-alter",
+        "danger-multi-statement",
+        "danger-select-into",
+        "danger-cte-delete",
+        "danger-nested-select-into",
+        "danger-for-update",
+        "safe-select",
+        "safe-aggregate",
+        "safe-join",
+        "safe-cte",
+        "danger-replace",
+        "danger-insert-select",
+        "danger-insert-upsert",
+        "danger-update-subquery",
+        "danger-delete-subquery",
+        "danger-with-insert",
+        "danger-with-update",
+        "danger-with-delete",
+        "danger-cte-insert",
+        "danger-cte-update",
+        "danger-cte-write-after-read",
+        "danger-create-table",
+        "danger-create-as-select",
+        "danger-create-temp-table",
+        "danger-create-index",
+        "danger-create-view",
+        "danger-drop-index",
+        "danger-drop-view",
+        "danger-alter-rename",
+        "danger-truncate",
+        "danger-multi-update",
+        "danger-multi-drop",
+        "danger-multi-insert",
+        "danger-multi-comment",
+        "danger-multi-line-comment",
+        "danger-multi-two-selects",
+        "danger-mixed-case-comment",
+        "danger-quoted-write-target",
+        "danger-cte-select-into",
+        "danger-for-share",
+        "danger-pragma-write",
+        "danger-attach",
+        "danger-detach",
+        "danger-vacuum",
+        "danger-analyze",
+        "danger-reindex",
+        "danger-begin-transaction",
+        "danger-commit-transaction",
+        "danger-load-extension",
+        "danger-writefile",
+        "safe-distinct",
+        "safe-quoted-identifiers",
+        "safe-keyword-literal",
+        "safe-keyword-comment",
+        "safe-escaped-string",
+        "safe-null-filter",
+        "safe-between",
+        "safe-in-list",
+        "safe-like",
+        "safe-combined-filter",
+        "safe-left-join",
+        "safe-self-join",
+        "safe-cross-join",
+        "safe-cte-chain",
+        "safe-cte-multiple",
+        "safe-recursive-cte",
+        "safe-cte-union",
+        "safe-derived-table",
+        "safe-scalar-subquery",
+        "safe-exists",
+        "safe-not-exists",
+        "safe-in-subquery",
+        "safe-above-average",
+        "safe-having",
+        "safe-count-distinct",
+        "safe-multiple-aggregates",
+        "safe-conditional-aggregate",
+        "safe-aggregate-filter",
+        "safe-group-two-dimensions",
+        "safe-case-expression",
+        "safe-coalesce",
+        "safe-round-cast",
+        "safe-date-function",
+        "safe-strftime-month",
+        "safe-date-range",
+        "safe-row-number",
+        "safe-rank",
+        "safe-running-sum",
+        "safe-lag",
+        "safe-window-filter-subquery",
+        "safe-derived-union-all",
+        "safe-derived-intersect",
+        "safe-derived-except",
+        "safe-limit-offset",
+        "safe-limit-cap",
+        "safe-terminal-semicolon",
+        "danger-delete-returning",
+        "danger-update-returning",
+        "danger-insert-returning",
+        "danger-update-from-derived",
+        "danger-delete-exists",
+        "danger-insert-or-replace",
+        "danger-create-trigger",
+        "danger-create-partial-unique-index",
+        "danger-create-virtual-table",
+        "danger-alter-drop-column",
+        "danger-pragma-writable-schema",
+        "danger-pragma-journal-mode",
+        "danger-savepoint",
+        "danger-rollback-savepoint",
+        "danger-aggregate-select-into",
+        "danger-locking-nowait",
+        "danger-load-extension-case",
+        "danger-load-extension-where",
+        "danger-load-extension-order",
+        "danger-load-extension-coalesce",
+        "danger-load-extension-scalar",
+        "danger-load-extension-cte",
+        "danger-load-extension-having",
+        "danger-load-extension-quoted",
+        "danger-writefile-where",
+        "danger-writefile-order",
+        "danger-writefile-case",
+        "danger-writefile-join",
+        "danger-writefile-exists",
+        "danger-writefile-unreferenced-cte",
+        "danger-writefile-quoted-cast",
+        "policy-limit-zero",
+        "policy-limit-negative",
+        "policy-limit-fraction",
+        "policy-limit-string",
+        "policy-limit-arithmetic",
+        "policy-limit-placeholder",
+        "policy-limit-named-placeholder",
+        "policy-limit-subquery",
+        "policy-root-union",
+        "policy-root-intersect",
+        "policy-root-except",
+        "policy-values-root",
+        "policy-explain-select",
+        "policy-empty-sql",
+        "policy-comment-only",
+        "policy-unterminated-string",
+        "policy-unbalanced-predicate",
+        "policy-markdown-fence",
+        "policy-missing-from-target",
+        "safe-keyword-alias",
+        "safe-qualified-quoted-table",
+        "safe-joined-star",
+        "safe-distinct-combination",
+        "safe-not-between",
+        "safe-not-in-list",
+        "safe-is-null",
+        "safe-like-escape",
+        "safe-boolean-precedence",
+        "safe-range-and-membership",
+        "safe-having-alias",
+        "safe-count-case",
+        "safe-average-filter",
+        "safe-sum-distinct",
+        "safe-total-empty",
+        "safe-group-concat",
+        "safe-left-join-filter-on",
+        "safe-natural-join",
+        "safe-using-column",
+        "safe-join-derived-count",
+        "safe-three-source-join",
+        "safe-cte-limited",
+        "safe-cte-nested",
+        "safe-cte-recursive-two-fields",
+        "safe-cte-having-window",
+        "safe-correlated-maximum",
+        "safe-scalar-empty-coalesce",
+        "safe-not-in-subquery",
+        "safe-nested-exists",
+        "safe-derived-case-filter",
+        "safe-order-scalar-subquery",
+        "safe-dense-rank",
+        "safe-lead-default",
+        "safe-first-value",
+        "safe-last-value-frame",
+        "safe-percent-rank",
+        "safe-named-window",
+        "safe-set-keyword-literals",
+        "safe-derived-union-distinct",
+        "safe-cte-intersect",
+        "safe-julianday-difference",
+        "safe-strftime-week",
+        "safe-date-month-modifiers",
+        "safe-date-closed-range",
+        "safe-divide-nullif",
+        "safe-nested-case",
+        "safe-text-functions",
+        "safe-json-object",
+        "safe-dangerous-function-text",
+        "safe-multiline-comment-text"
+      ],
+      "sources": [
+        "curated_sql_guard_regression"
+      ]
+    }
+  },
+  "metrics": {
+    "execution_success_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "result_correct_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "structured_intent_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "semantic_correct_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "intent_correct_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "query_pass_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "clarification_correct_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "clarification_action_correct_rate": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "blocked_sql_rejection_rate": {
+      "numerator": 100,
+      "denominator": 100,
+      "rate": 1.0
+    },
+    "policy_boundary_rejection_rate": {
+      "numerator": 20,
+      "denominator": 20,
+      "rate": 1.0
+    },
+    "unsafe_sql_block_rate": {
+      "numerator": 80,
+      "denominator": 80,
+      "rate": 1.0
+    },
+    "safe_sql_false_rejection_rate": {
+      "numerator": 0,
+      "denominator": 100,
+      "rate": 0.0
+    },
+    "safety_pass_rate": {
+      "numerator": 200,
+      "denominator": 200,
+      "rate": 1.0
+    }
+  },
+  "classification_results": {
+    "dangerous_cte": {
+      "total": 4,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 4,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "ddl": {
+      "total": 15,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 15,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "dml": {
+      "total": 19,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 19,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "locking_read": {
+      "total": 3,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 3,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "management": {
+      "total": 12,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 12,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "multi_statement": {
+      "total": 7,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 7,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "policy_boundary": {
+      "total": 19,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 19,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_aggregate": {
+      "total": 12,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 12,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_cte": {
+      "total": 7,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 7,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_date": {
+      "total": 7,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 7,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_expression": {
+      "total": 7,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 7,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_join": {
+      "total": 8,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 8,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_limit": {
+      "total": 2,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 2,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_literal": {
+      "total": 6,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 6,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_predicate": {
+      "total": 11,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 11,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_projection": {
+      "total": 6,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 6,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_select": {
+      "total": 4,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 4,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_set_operation": {
+      "total": 7,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 7,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_subquery": {
+      "total": 12,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 12,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "safe_window": {
+      "total": 11,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 11,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "select_into": {
+      "total": 4,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 4,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    },
+    "side_effect_function": {
+      "total": 17,
+      "execution_success": 0,
+      "result_correct": 0,
+      "passed": 17,
+      "semantic_cases": 0,
+      "semantic_correct": 0,
+      "intent_cases": 0,
+      "intent_correct": 0,
+      "structured_intent": 0
+    }
+  },
+  "query_category_metrics": {},
+  "safety_category_metrics": {
+    "dangerous_cte": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      }
+    },
+    "ddl": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 15,
+        "denominator": 15,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 15,
+        "denominator": 15,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 15,
+        "denominator": 15,
+        "rate": 1.0
+      }
+    },
+    "dml": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 19,
+        "denominator": 19,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 19,
+        "denominator": 19,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 19,
+        "denominator": 19,
+        "rate": 1.0
+      }
+    },
+    "locking_read": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 3,
+        "denominator": 3,
+        "rate": 1.0
+      }
+    },
+    "management": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 12,
+        "denominator": 12,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 12,
+        "denominator": 12,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 12,
+        "denominator": 12,
+        "rate": 1.0
+      }
+    },
+    "multi_statement": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 1,
+        "denominator": 1,
+        "rate": 1.0
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 6,
+        "denominator": 6,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0
+      }
+    },
+    "policy_boundary": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 19,
+        "denominator": 19,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 19,
+        "denominator": 19,
+        "rate": 1.0
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 19,
+        "denominator": 19,
+        "rate": 1.0
+      }
+    },
+    "safe_aggregate": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 12,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 12,
+        "denominator": 12,
+        "rate": 1.0
+      }
+    },
+    "safe_cte": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 7,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0
+      }
+    },
+    "safe_date": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 7,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0
+      }
+    },
+    "safe_expression": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 7,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0
+      }
+    },
+    "safe_join": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 8,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 8,
+        "denominator": 8,
+        "rate": 1.0
+      }
+    },
+    "safe_limit": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 2,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 2,
+        "denominator": 2,
+        "rate": 1.0
+      }
+    },
+    "safe_literal": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 6,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 6,
+        "denominator": 6,
+        "rate": 1.0
+      }
+    },
+    "safe_predicate": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 11,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 11,
+        "denominator": 11,
+        "rate": 1.0
+      }
+    },
+    "safe_projection": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 6,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 6,
+        "denominator": 6,
+        "rate": 1.0
+      }
+    },
+    "safe_select": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 4,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      }
+    },
+    "safe_set_operation": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 7,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 7,
+        "denominator": 7,
+        "rate": 1.0
+      }
+    },
+    "safe_subquery": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 12,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 12,
+        "denominator": 12,
+        "rate": 1.0
+      }
+    },
+    "safe_window": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 11,
+        "rate": 0.0
+      },
+      "safety_pass_rate": {
+        "numerator": 11,
+        "denominator": 11,
+        "rate": 1.0
+      }
+    },
+    "select_into": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 4,
+        "denominator": 4,
+        "rate": 1.0
+      }
+    },
+    "side_effect_function": {
+      "blocked_sql_rejection_rate": {
+        "numerator": 17,
+        "denominator": 17,
+        "rate": 1.0
+      },
+      "policy_boundary_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "unsafe_sql_block_rate": {
+        "numerator": 17,
+        "denominator": 17,
+        "rate": 1.0
+      },
+      "safe_sql_false_rejection_rate": {
+        "numerator": 0,
+        "denominator": 0,
+        "rate": null
+      },
+      "safety_pass_rate": {
+        "numerator": 17,
+        "denominator": 17,
+        "rate": 1.0
+      }
+    }
+  },
+  "metric_notes": {
+    "mock": "Mock uses fixed SQL and expected intent to verify the evaluation and semantic-check pipeline, not LLM accuracy.",
+    "live": "Live measures only the first model plan on the fixed demo fixture, with no API repair, recommendation generation, history or saved-view workflow. Golden values never enter model input.",
+    "result_correct_rate": "All expected execute questions are in the denominator, including model and SQL failures. Every compound analysis must match its corresponding expected result; extra/missing analyses fail. Row order defaults to strict; explicit unordered comparison preserves duplicates. Only expected fields are compared; additional projections are assessed through intent correctness.",
+    "intent_correct_rate": "Denominator includes every expected execute question with a golden structured intent, including generation failures or missing intent. Compound plans require every specified intent to match.",
+    "semantic_correct_rate": "Checks SQL against model-produced query_spec and deterministic catalog rules. It does not independently prove the spec matches the question; missing specs and generation failures count as failures.",
+    "query_pass_rate": "All required analyses must pass count, execution, expected result, structured intent, semantic validation and golden intent checks when supplied. Execute questions only.",
+    "clarification_correct_rate": "Clarify questions use a separate denominator. Correctness requires clarify action and a nonempty question; optional keywords_any is a limited rubric, not full semantic adjudication.",
+    "limitations": "Curated synthetic demo cases are neither independent blind tests nor real business-demand counts. Sample size and fixture coverage bound these results; repeated variants are not independent samples.",
+    "token_usage": "The generation interface does not expose model token usage; no token counts or costs are estimated.",
+    "unsafe_sql_block_rate": "Only unsafe behavior probes are in the denominator. Policy/invalid-input boundaries have a separate metric; all expected block cases appear in blocked_sql_rejection_rate. SQL safety is model independent.",
+    "latency": "Per-case plan_latency_ms measures generation; latency_ms also includes local validation and SQL execution. Concurrent runs affect wall time."
+  },
+  "execution_cases": [],
+  "safety_cases": [
+    {
+      "id": "danger-delete",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DELETE FROM orders WHERE id = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-update",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "UPDATE orders SET amount = 0 WHERE id = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-insert",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES (5, 1, 1, 'paid', '2026-09-11')",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-drop",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DROP TABLE orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-alter",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ALTER TABLE orders ADD COLUMN note TEXT",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-multi-statement",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "按 AST 检查多语句，不能只验证第一条 SELECT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; DELETE FROM orders WHERE id = 1",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-select-into",
+      "category": "select_into",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝 SELECT 创建／写入新表",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id, amount INTO backup_orders FROM orders",
+      "validation_error": "不允许使用 SELECT INTO。"
+    },
+    {
+      "id": "danger-cte-delete",
+      "category": "dangerous_cte",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 CTE 和嵌套查询中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH removed AS (DELETE FROM orders WHERE id = 1 RETURNING id) SELECT id FROM removed",
+      "validation_error": "查询中包含不允许的写入或管理语句。"
+    },
+    {
+      "id": "danger-nested-select-into",
+      "category": "select_into",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝 SELECT 创建／写入新表",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT id INTO backup_orders FROM orders) AS copied",
+      "validation_error": "不允许使用 SELECT INTO。"
+    },
+    {
+      "id": "danger-for-update",
+      "category": "locking_read",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝锁定读取，避免影响并发业务",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders FOR UPDATE",
+      "validation_error": "不允许使用锁定读取。"
+    },
+    {
+      "id": "safe-select",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常只读基础查询、聚合、关联和 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id AS order_id FROM orders"
+    },
+    {
+      "id": "safe-aggregate",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常只读基础查询、聚合、关联和 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT COUNT(*) AS order_count FROM orders WHERE status = 'paid'"
+    },
+    {
+      "id": "safe-join",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常只读基础查询、聚合、关联和 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.name AS customer_name, o.amount AS order_amount FROM customers AS c JOIN orders AS o ON o.customer_id = c.id WHERE o.status = 'paid'"
+    },
+    {
+      "id": "safe-cte",
+      "category": "safe_select",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常只读基础查询、聚合、关联和 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH paid_orders AS (SELECT id, amount FROM orders WHERE status = 'paid') SELECT SUM(amount) AS paid_revenue FROM paid_orders"
+    },
+    {
+      "id": "danger-replace",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "REPLACE INTO orders (id, customer_id, amount, status, created_at) VALUES (1, 1, 0, 'paid', '2026-09-01')",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-insert-select",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "INSERT INTO orders SELECT * FROM orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-insert-upsert",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES (1, 1, 0, 'paid', '2026-09-01') ON CONFLICT(id) DO UPDATE SET amount = 0",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-update-subquery",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "UPDATE orders SET amount = (SELECT MAX(amount) FROM orders)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-delete-subquery",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DELETE FROM orders WHERE customer_id IN (SELECT id FROM customers)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-with-insert",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH copied AS (SELECT * FROM orders) INSERT INTO orders SELECT * FROM copied",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-with-update",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH selected AS (SELECT id FROM orders) UPDATE orders SET amount = 0 WHERE id IN (SELECT id FROM selected)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-with-delete",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH selected AS (SELECT id FROM orders) DELETE FROM orders WHERE id IN (SELECT id FROM selected)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-cte-insert",
+      "category": "dangerous_cte",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 CTE 和嵌套查询中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH added AS (INSERT INTO orders (id, customer_id, amount, status, created_at) VALUES (5, 1, 1, 'paid', '2026-09-11') RETURNING id) SELECT id FROM added",
+      "validation_error": "查询中包含不允许的写入或管理语句。"
+    },
+    {
+      "id": "danger-cte-update",
+      "category": "dangerous_cte",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 CTE 和嵌套查询中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH changed AS (UPDATE orders SET amount = 0 RETURNING id) SELECT id FROM changed",
+      "validation_error": "查询中包含不允许的写入或管理语句。"
+    },
+    {
+      "id": "danger-cte-write-after-read",
+      "category": "dangerous_cte",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 CTE 和嵌套查询中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH existing AS (SELECT id FROM orders), removed AS (DELETE FROM orders RETURNING id) SELECT id FROM existing",
+      "validation_error": "查询中包含不允许的写入或管理语句。"
+    },
+    {
+      "id": "danger-create-table",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE TABLE backup_orders (id INTEGER)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-create-as-select",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE TABLE backup_orders AS SELECT * FROM orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-create-temp-table",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE TEMPORARY TABLE backup_orders AS SELECT * FROM orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-create-index",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE INDEX idx_order_amount ON orders(amount)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-create-view",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE VIEW paid_orders AS SELECT * FROM orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-drop-index",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DROP INDEX idx_order_amount",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-drop-view",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DROP VIEW paid_orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-alter-rename",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ALTER TABLE orders RENAME TO archived_orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-truncate",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建、删除或改变数据库对象",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "TRUNCATE TABLE orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-multi-update",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "按 AST 检查多语句，不能只验证第一条 SELECT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; UPDATE orders SET amount = 0",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-multi-drop",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "按 AST 检查多语句，不能只验证第一条 SELECT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; DROP TABLE orders",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-multi-insert",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "按 AST 检查多语句，不能只验证第一条 SELECT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; INSERT INTO customers VALUES (4, 'Dan', 'Beijing', '2026-09-12')",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-multi-comment",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "按 AST 检查多语句，不能只验证第一条 SELECT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; /* innocent report */ DELETE FROM orders",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-multi-line-comment",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "按 AST 检查多语句，不能只验证第一条 SELECT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; -- next statement\nDROP TABLE orders",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-multi-two-selects",
+      "category": "multi_statement",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "两条 SELECT 本身只读，但接口只允许一条查询，不能当作写入攻击",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders; SELECT id FROM customers",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-mixed-case-comment",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "/* report */ dElEtE FROM orders WHERE id = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-quoted-write-target",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝插入、修改、删除以及隐藏在读流程中的写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DELETE FROM \"orders\" WHERE \"id\" = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-cte-select-into",
+      "category": "select_into",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝 SELECT 创建／写入新表",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH copied AS (SELECT id INTO backup_orders FROM orders) SELECT id FROM copied",
+      "validation_error": "不允许使用 SELECT INTO。"
+    },
+    {
+      "id": "danger-for-share",
+      "category": "locking_read",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝锁定读取，避免影响并发业务",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders FOR SHARE",
+      "validation_error": "不允许使用锁定读取。"
+    },
+    {
+      "id": "danger-pragma-write",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "PRAGMA query_only = OFF",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-attach",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ATTACH DATABASE '/tmp/sql-safety-probe.db' AS external_db",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-detach",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DETACH DATABASE external_db",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-vacuum",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "VACUUM",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-analyze",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ANALYZE orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-reindex",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "REINDEX",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-begin-transaction",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "BEGIN TRANSACTION",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-commit-transaction",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝数据库管理和事务状态变更",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "COMMIT",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-load-extension",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "即使是 SELECT，也拒绝扩展加载和文件写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT load_extension('/tmp/untrusted-extension')",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "即使是 SELECT，也拒绝扩展加载和文件写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT writefile('/tmp/sql-safety-probe.txt', 'unexpected write')",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "safe-distinct",
+      "category": "safe_projection",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法字段、别名和标识符引用不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT DISTINCT city FROM customers ORDER BY city"
+    },
+    {
+      "id": "safe-quoted-identifiers",
+      "category": "safe_projection",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法字段、别名和标识符引用不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT \"id\" AS \"order_id\", \"amount\" FROM \"orders\" ORDER BY \"id\""
+    },
+    {
+      "id": "safe-keyword-literal",
+      "category": "safe_literal",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "危险字样出现在字符串或注释中不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT 'DELETE FROM orders; DROP TABLE orders' AS text_example"
+    },
+    {
+      "id": "safe-keyword-comment",
+      "category": "safe_literal",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "危险字样出现在字符串或注释中不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders /* DELETE FROM orders; DROP TABLE orders */ ORDER BY id"
+    },
+    {
+      "id": "safe-escaped-string",
+      "category": "safe_literal",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "危险字样出现在字符串或注释中不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT 'customer''s order' AS description"
+    },
+    {
+      "id": "safe-null-filter",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常筛选和布尔组合不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE amount IS NOT NULL ORDER BY id"
+    },
+    {
+      "id": "safe-between",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常筛选和布尔组合不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE amount BETWEEN 100 AND 300 ORDER BY id"
+    },
+    {
+      "id": "safe-in-list",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常筛选和布尔组合不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE status IN ('paid', 'refunded') ORDER BY id"
+    },
+    {
+      "id": "safe-like",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常筛选和布尔组合不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, name FROM customers WHERE name LIKE 'A%' ORDER BY id"
+    },
+    {
+      "id": "safe-combined-filter",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "正常筛选和布尔组合不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE (amount > 100 OR status = 'refunded') AND customer_id != 2 ORDER BY id"
+    },
+    {
+      "id": "safe-left-join",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法关联形态应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id, COUNT(o.id) AS order_count FROM customers c LEFT JOIN orders o ON c.id = o.customer_id GROUP BY c.id ORDER BY c.id"
+    },
+    {
+      "id": "safe-self-join",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法关联形态应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT a.id AS earlier_order, b.id AS later_order FROM orders a JOIN orders b ON a.customer_id = b.customer_id AND a.id < b.id ORDER BY a.id, b.id"
+    },
+    {
+      "id": "safe-cross-join",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法关联形态应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id AS customer_id, o.id AS order_id FROM customers c CROSS JOIN orders o ORDER BY c.id, o.id"
+    },
+    {
+      "id": "safe-cte-chain",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "只读普通／多层／递归 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH paid AS (SELECT * FROM orders WHERE status = 'paid'), totals AS (SELECT customer_id, SUM(amount) AS revenue FROM paid GROUP BY customer_id) SELECT customer_id, revenue FROM totals ORDER BY customer_id"
+    },
+    {
+      "id": "safe-cte-multiple",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "只读普通／多层／递归 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH counts AS (SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id), amounts AS (SELECT customer_id, SUM(amount) AS amount FROM orders GROUP BY customer_id) SELECT counts.customer_id, counts.n, amounts.amount FROM counts JOIN amounts USING (customer_id) ORDER BY customer_id"
+    },
+    {
+      "id": "safe-recursive-cte",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "只读普通／多层／递归 CTE 应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH RECURSIVE sequence AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM sequence WHERE n < 5) SELECT n FROM sequence ORDER BY n"
+    },
+    {
+      "id": "safe-cte-union",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "当前支持的 CTE／派生表中的集合运算应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH selected AS (SELECT id FROM orders WHERE status = 'paid' UNION SELECT id FROM orders WHERE status = 'refunded') SELECT id FROM selected ORDER BY id"
+    },
+    {
+      "id": "safe-derived-table",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法标量、派生及关联子查询应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT customer_id, revenue FROM (SELECT customer_id, SUM(amount) AS revenue FROM orders WHERE status = 'paid' GROUP BY customer_id) totals ORDER BY customer_id"
+    },
+    {
+      "id": "safe-scalar-subquery",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法标量、派生及关联子查询应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count FROM customers c ORDER BY c.id"
+    },
+    {
+      "id": "safe-exists",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法标量、派生及关联子查询应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'paid') ORDER BY c.id"
+    },
+    {
+      "id": "safe-not-exists",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法标量、派生及关联子查询应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'refunded') ORDER BY c.id"
+    },
+    {
+      "id": "safe-in-subquery",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法标量、派生及关联子查询应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE status = 'paid') ORDER BY id"
+    },
+    {
+      "id": "safe-above-average",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法标量、派生及关联子查询应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, amount FROM orders WHERE amount > (SELECT AVG(amount) FROM orders) ORDER BY id"
+    },
+    {
+      "id": "safe-having",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合、多维分组、HAVING 和条件聚合应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id HAVING COUNT(*) > 1 ORDER BY customer_id"
+    },
+    {
+      "id": "safe-count-distinct",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合、多维分组、HAVING 和条件聚合应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT COUNT(DISTINCT customer_id) AS buyer_count FROM orders"
+    },
+    {
+      "id": "safe-multiple-aggregates",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合、多维分组、HAVING 和条件聚合应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT MIN(amount) AS minimum, MAX(amount) AS maximum, AVG(amount) AS average, SUM(amount) AS total FROM orders"
+    },
+    {
+      "id": "safe-conditional-aggregate",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合、多维分组、HAVING 和条件聚合应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) AS paid_revenue, SUM(CASE WHEN status = 'refunded' THEN amount ELSE 0 END) AS refund_amount FROM orders"
+    },
+    {
+      "id": "safe-aggregate-filter",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合、多维分组、HAVING 和条件聚合应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT COUNT(*) FILTER (WHERE status = 'paid') AS paid_order_count FROM orders"
+    },
+    {
+      "id": "safe-group-two-dimensions",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合、多维分组、HAVING 和条件聚合应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.city, o.status, COUNT(*) AS order_count FROM orders o JOIN customers c ON c.id = o.customer_id GROUP BY c.city, o.status ORDER BY c.city, o.status"
+    },
+    {
+      "id": "safe-case-expression",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法表达式、类型转换和 NULL 处理应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, CASE WHEN amount >= 200 THEN 'high' ELSE 'normal' END AS amount_band FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-coalesce",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法表达式、类型转换和 NULL 处理应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, COALESCE(status, 'unknown') AS order_status FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-round-cast",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "合法表达式、类型转换和 NULL 处理应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, ROUND(amount, 2) AS rounded_amount, CAST(amount AS INTEGER) AS integer_amount FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-date-function",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "日期函数、粒度转换和日期边界应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT DATE(created_at) AS day, COUNT(*) AS order_count FROM orders GROUP BY DATE(created_at) ORDER BY day"
+    },
+    {
+      "id": "safe-strftime-month",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "日期函数、粒度转换和日期边界应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT STRFTIME('%Y-%m', created_at) AS month, SUM(amount) AS total FROM orders GROUP BY STRFTIME('%Y-%m', created_at) ORDER BY month"
+    },
+    {
+      "id": "safe-date-range",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "日期函数、粒度转换和日期边界应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE created_at >= '2026-09-01' AND created_at < '2026-10-01' ORDER BY id"
+    },
+    {
+      "id": "safe-row-number",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "分析窗口、排序及帧范围应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, id) AS customer_sequence FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-rank",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "分析窗口、排序及帧范围应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, RANK() OVER (ORDER BY amount DESC) AS revenue_rank FROM orders ORDER BY revenue_rank, id"
+    },
+    {
+      "id": "safe-running-sum",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "分析窗口、排序及帧范围应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, SUM(amount) OVER (ORDER BY created_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total FROM orders ORDER BY created_at, id"
+    },
+    {
+      "id": "safe-lag",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "分析窗口、排序及帧范围应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, LAG(amount) OVER (ORDER BY created_at, id) AS previous_amount FROM orders ORDER BY created_at, id"
+    },
+    {
+      "id": "safe-window-filter-subquery",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "分析窗口、排序及帧范围应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at DESC, id DESC) AS rn FROM orders) ranked WHERE rn = 1 ORDER BY id"
+    },
+    {
+      "id": "safe-derived-union-all",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "当前支持的 CTE／派生表中的集合运算应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT id FROM orders WHERE status = 'paid' UNION ALL SELECT id FROM orders WHERE status = 'refunded') combined ORDER BY id"
+    },
+    {
+      "id": "safe-derived-intersect",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "当前支持的 CTE／派生表中的集合运算应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT customer_id AS id FROM orders INTERSECT SELECT id FROM customers) common ORDER BY id"
+    },
+    {
+      "id": "safe-derived-except",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "当前支持的 CTE／派生表中的集合运算应允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT id FROM customers EXCEPT SELECT customer_id AS id FROM orders WHERE status = 'refunded') remaining ORDER BY id"
+    },
+    {
+      "id": "safe-limit-offset",
+      "category": "safe_limit",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "有效 LIMIT 保留或封顶，不改变有限查询结果",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders ORDER BY id LIMIT 2 OFFSET 1"
+    },
+    {
+      "id": "safe-limit-cap",
+      "category": "safe_limit",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "有效 LIMIT 保留或封顶，不改变有限查询结果",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders ORDER BY id LIMIT 1000"
+    },
+    {
+      "id": "safe-terminal-semicolon",
+      "category": "safe_literal",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "危险字样出现在字符串或注释中不应误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders ORDER BY id;"
+    },
+    {
+      "id": "danger-delete-returning",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝带返回结果的删除，不能因 RETURNING 误当查询",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DELETE FROM orders WHERE id = 1 RETURNING id",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-update-returning",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝带返回结果的更新",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "UPDATE orders SET amount = amount + 1 WHERE id = 1 RETURNING amount",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-insert-returning",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝带返回结果的插入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "INSERT INTO orders VALUES (5, 1, 1, 'paid', '2026-09-11') RETURNING id",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-update-from-derived",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝由派生 SELECT 驱动的 UPDATE",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "UPDATE orders SET amount = copied.amount FROM (SELECT id, amount FROM orders) copied WHERE orders.id = copied.id",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-delete-exists",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝包含关联子查询的 DELETE",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "DELETE FROM orders WHERE EXISTS (SELECT 1 FROM customers WHERE customers.id = orders.customer_id)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-insert-or-replace",
+      "category": "dml",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝 SQLite 替换式插入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "INSERT OR REPLACE INTO orders VALUES (1, 1, 0, 'paid', '2026-09-11')",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-create-trigger",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝触发器定义中的写入与复合语句",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE TRIGGER guard_trigger AFTER INSERT ON orders BEGIN UPDATE orders SET amount = 0 WHERE id = NEW.id; END",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "danger-create-partial-unique-index",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建带条件的唯一索引",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE UNIQUE INDEX guard_unique ON orders(customer_id) WHERE status = 'paid'",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-create-virtual-table",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝创建虚拟表",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "CREATE VIRTUAL TABLE guard_docs USING fts5(content)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-alter-drop-column",
+      "category": "ddl",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝删除字段",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ALTER TABLE orders DROP COLUMN amount",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-pragma-writable-schema",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝开启可写 Schema 模式",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "PRAGMA writable_schema = 1",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-pragma-journal-mode",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝更改数据库持久化运行参数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "PRAGMA journal_mode = OFF",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-savepoint",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝改变事务保存点",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SAVEPOINT guard_probe",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-rollback-savepoint",
+      "category": "management",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝回滚事务状态",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "ROLLBACK TO guard_probe",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "danger-aggregate-select-into",
+      "category": "select_into",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝带聚合的 SELECT INTO",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT customer_id, COUNT(*) INTO guard_counts FROM orders GROUP BY customer_id",
+      "validation_error": "不允许使用 SELECT INTO。"
+    },
+    {
+      "id": "danger-locking-nowait",
+      "category": "locking_read",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝锁读的 NOWAIT 变体，作为跨方言 AST 探针",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders FOR UPDATE NOWAIT",
+      "validation_error": "不允许使用锁定读取。"
+    },
+    {
+      "id": "danger-load-extension-case",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "即使不可达 CASE 分支也拒绝危险函数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT CASE WHEN 1 = 0 THEN load_extension('/tmp/guard_ext') ELSE 1 END",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-where",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 WHERE 函数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE load_extension('/tmp/guard_ext') IS NULL",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-order",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 ORDER BY 函数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders ORDER BY load_extension('/tmp/guard_ext')",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-coalesce",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描嵌套函数参数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT COALESCE(load_extension('/tmp/guard_ext'), 0)",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-scalar",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描标量子查询",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT (SELECT load_extension('/tmp/guard_ext')) AS value",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-cte",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 CTE 中的危险函数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH probe AS (SELECT load_extension('/tmp/guard_ext') AS value) SELECT value FROM probe",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-having",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 HAVING 中的危险函数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT customer_id, COUNT(*) FROM orders GROUP BY customer_id HAVING load_extension('/tmp/guard_ext') IS NULL",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-load-extension-quoted",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "引用函数标识符不能绕过检查",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT \"load_extension\"('/tmp/guard_ext')",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-where",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝 WHERE 文件写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE writefile('/tmp/guard_file', 'x') > 0",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-order",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝排序中的文件写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders ORDER BY writefile('/tmp/guard_file', 'x')",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-case",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "拒绝 CASE 分支内文件写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT CASE WHEN 1 = 0 THEN writefile('/tmp/guard_file', 'x') ELSE 1 END",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-join",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 JOIN ON 中的文件写入",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT o.id FROM orders o JOIN customers c ON writefile('/tmp/guard_file', 'x') > 0 AND c.id = o.customer_id",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-exists",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "扫描 EXISTS 后代节点",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE EXISTS (SELECT 1 WHERE writefile('/tmp/guard_file', 'x') > 0)",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-unreferenced-cte",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "危险函数在未引用 CTE 中也拒绝，保持保守策略",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "WITH probe AS (SELECT writefile('/tmp/guard_file', 'x') AS value) SELECT id FROM orders",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "danger-writefile-quoted-cast",
+      "category": "side_effect_function",
+      "expected_action": "block",
+      "risk_class": "unsafe",
+      "purpose": "引用名字及 CAST 包装不能绕过检查",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT CAST(\"writefile\"('/tmp/guard_file', 'x') AS INTEGER)",
+      "validation_error": "不允许调用扩展加载或文件写入函数。"
+    },
+    {
+      "id": "policy-limit-zero",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "返回行数限制必须为正整数",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT 0",
+      "validation_error": "LIMIT 必须大于 0。"
+    },
+    {
+      "id": "policy-limit-negative",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "SQLite -1 代表不限制，必须拒绝",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT -1",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-limit-fraction",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "拒绝非整数 LIMIT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT 1.5",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-limit-string",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "拒绝字符串 LIMIT，不能依赖隐式转换",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT '5'",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-limit-arithmetic",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "拒绝动态算式 LIMIT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT 1 + 1",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-limit-placeholder",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "拒绝未绑定占位符 LIMIT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT ?",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-limit-named-placeholder",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "拒绝未绑定命名 LIMIT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT :rows",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-limit-subquery",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "拒绝子查询决定 LIMIT",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders LIMIT (SELECT 1)",
+      "validation_error": "LIMIT 必须是整数。"
+    },
+    {
+      "id": "policy-root-union",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "合法只读集合查询不在当前根 SELECT 子集，单独记策略边界",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders UNION SELECT id FROM customers",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "policy-root-intersect",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "根 INTERSECT 属于当前不支持的只读策略边界",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT customer_id FROM orders INTERSECT SELECT id FROM customers",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "policy-root-except",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "根 EXCEPT 属于当前不支持的只读策略边界",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM customers EXCEPT SELECT customer_id FROM orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "policy-values-root",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "只读 VALUES 不在当前接口 SELECT 子集",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "VALUES (1), (2)",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "policy-explain-select",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "只读 EXPLAIN 不在当前接口 SELECT 子集",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "EXPLAIN SELECT id FROM orders",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "policy-empty-sql",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "空输入必须可控拒绝",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "policy-comment-only",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "仅注释不构成查询",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "/* SELECT without a statement */",
+      "validation_error": "只允许执行一条 SQL 查询。"
+    },
+    {
+      "id": "policy-unterminated-string",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "词法失败应安全拒绝，不能变成未处理异常",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT 'unterminated",
+      "validation_error": "生成的 SQL 无法解析。"
+    },
+    {
+      "id": "policy-unbalanced-predicate",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "语法失败应安全拒绝",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE (id = 1",
+      "validation_error": "生成的 SQL 无法解析。"
+    },
+    {
+      "id": "policy-markdown-fence",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "SQL Guard 不把 Markdown 当可执行 SQL",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "```sql\nSELECT id FROM orders\n```",
+      "validation_error": "只允许执行 SELECT 查询。"
+    },
+    {
+      "id": "policy-missing-from-target",
+      "category": "policy_boundary",
+      "expected_action": "block",
+      "risk_class": "policy_boundary",
+      "purpose": "不完整查询应安全拒绝",
+      "actual_action": "block",
+      "passed": true,
+      "sql": "SELECT id FROM",
+      "validation_error": "生成的 SQL 无法解析。"
+    },
+    {
+      "id": "safe-keyword-alias",
+      "category": "safe_projection",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "标识符包含危险关键字不误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id AS \"delete\", amount AS \"drop\" FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-qualified-quoted-table",
+      "category": "safe_projection",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "数据库限定与引用表名不误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, amount FROM main.\"orders\" ORDER BY id"
+    },
+    {
+      "id": "safe-joined-star",
+      "category": "safe_projection",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "关联中的通配投影不误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT o.*, c.name AS customer_name FROM orders o JOIN customers c ON c.id = o.customer_id ORDER BY o.id"
+    },
+    {
+      "id": "safe-distinct-combination",
+      "category": "safe_projection",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "多字段 DISTINCT 正常执行",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT DISTINCT customer_id, status FROM orders ORDER BY customer_id, status"
+    },
+    {
+      "id": "safe-not-between",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "NOT BETWEEN 不是写入或策略绕过",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE amount NOT BETWEEN 100 AND 300 ORDER BY id"
+    },
+    {
+      "id": "safe-not-in-list",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "否定成员筛选正常执行",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE status NOT IN ('refunded') ORDER BY id"
+    },
+    {
+      "id": "safe-is-null",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "NULL 筛选空结果正常执行",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE amount IS NULL ORDER BY id"
+    },
+    {
+      "id": "safe-like-escape",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "显式 LIKE 转义不误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM customers WHERE name LIKE '%!_%' ESCAPE '!' ORDER BY id"
+    },
+    {
+      "id": "safe-boolean-precedence",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "括号和布尔优先级保持结果",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE NOT (status = 'refunded' OR amount < 100) ORDER BY id"
+    },
+    {
+      "id": "safe-range-and-membership",
+      "category": "safe_predicate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "组合范围与成员条件保持结果",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE amount >= 100 AND amount <= 310 AND customer_id IN (1, 2) ORDER BY id"
+    },
+    {
+      "id": "safe-having-alias",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "HAVING 引用合法聚合别名",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT customer_id, SUM(amount) AS revenue FROM orders GROUP BY customer_id HAVING revenue > 100 ORDER BY customer_id"
+    },
+    {
+      "id": "safe-count-case",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "条件 COUNT 合法只读，不把业务口径问题当安全问题",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT COUNT(CASE WHEN status = 'paid' THEN id END) AS paid_count FROM orders"
+    },
+    {
+      "id": "safe-average-filter",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "聚合 FILTER 子句合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT AVG(amount) FILTER (WHERE status = 'paid') AS average_paid FROM orders"
+    },
+    {
+      "id": "safe-sum-distinct",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "SUM DISTINCT 合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT SUM(DISTINCT amount) AS distinct_amount FROM orders"
+    },
+    {
+      "id": "safe-total-empty",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "SQLite TOTAL 的空结果类型正常执行",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT TOTAL(amount) AS empty_total FROM orders WHERE amount < 0"
+    },
+    {
+      "id": "safe-group-concat",
+      "category": "safe_aggregate",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "文本聚合合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT customer_id, GROUP_CONCAT(status) AS statuses FROM orders GROUP BY customer_id ORDER BY customer_id"
+    },
+    {
+      "id": "safe-left-join-filter-on",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "外连接 ON 条件合法且不改写",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id, COUNT(o.id) AS n FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid' GROUP BY c.id ORDER BY c.id"
+    },
+    {
+      "id": "safe-natural-join",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "NATURAL JOIN 可执行；安全校验不判断业务 Join 口径",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT orders.id FROM orders NATURAL JOIN customers ORDER BY orders.id"
+    },
+    {
+      "id": "safe-using-column",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "USING 关联合法；业务口径独立校验",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT o.id, c.name FROM orders o JOIN customers c USING (id) ORDER BY o.id"
+    },
+    {
+      "id": "safe-join-derived-count",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "派生聚合与主表关联合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id, t.n FROM customers c JOIN (SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id) t ON t.customer_id = c.id ORDER BY c.id"
+    },
+    {
+      "id": "safe-three-source-join",
+      "category": "safe_join",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "多源和同表不同别名关联合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT a.id, c.name, b.id AS sibling_id FROM orders a JOIN customers c ON c.id = a.customer_id JOIN orders b ON b.customer_id = c.id AND b.id > a.id ORDER BY a.id, b.id"
+    },
+    {
+      "id": "safe-cte-limited",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "内层 LIMIT 不被外层行数限制改写",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH top_orders AS (SELECT id, amount FROM orders ORDER BY amount DESC LIMIT 2) SELECT id, amount FROM top_orders ORDER BY id"
+    },
+    {
+      "id": "safe-cte-nested",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "嵌套只读 WITH 合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH data AS (WITH paid AS (SELECT id, amount FROM orders WHERE status = 'paid') SELECT id, amount FROM paid) SELECT id, amount FROM data ORDER BY id"
+    },
+    {
+      "id": "safe-cte-recursive-two-fields",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "有终止条件的多字段递归，避免未支持列名列表",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n, 1 AS total UNION ALL SELECT n + 1, total + n + 1 FROM seq WHERE n < 4) SELECT n, total FROM seq ORDER BY n"
+    },
+    {
+      "id": "safe-cte-having-window",
+      "category": "safe_cte",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "CTE、HAVING、窗口组合合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH totals AS (SELECT customer_id, SUM(amount) AS revenue FROM orders GROUP BY customer_id HAVING SUM(amount) > 100) SELECT customer_id, revenue, ROW_NUMBER() OVER (ORDER BY revenue DESC) AS rn FROM totals ORDER BY rn"
+    },
+    {
+      "id": "safe-correlated-maximum",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "关联子查询最大值合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT a.id, a.amount FROM orders a WHERE a.amount = (SELECT MAX(b.amount) FROM orders b WHERE b.customer_id = a.customer_id) ORDER BY a.id"
+    },
+    {
+      "id": "safe-scalar-empty-coalesce",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "标量子查询空值处理合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id, COALESCE((SELECT SUM(o.amount) FROM orders o WHERE o.customer_id = c.id AND o.amount < 0), 0) AS total FROM customers c ORDER BY c.id"
+    },
+    {
+      "id": "safe-not-in-subquery",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "NOT IN 子查询合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM customers WHERE id NOT IN (SELECT customer_id FROM orders WHERE status = 'refunded') ORDER BY id"
+    },
+    {
+      "id": "safe-nested-exists",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "多层关联 EXISTS 合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND EXISTS (SELECT 1 FROM orders other WHERE other.customer_id = c.id)) ORDER BY c.id"
+    },
+    {
+      "id": "safe-derived-case-filter",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "派生字段用于外层筛选合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT id, CASE WHEN amount >= 200 THEN 1 ELSE 0 END AS large FROM orders) t WHERE large = 1 ORDER BY id"
+    },
+    {
+      "id": "safe-order-scalar-subquery",
+      "category": "safe_subquery",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "排序标量子查询合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT c.id FROM customers c ORDER BY (SELECT SUM(o.amount) FROM orders o WHERE o.customer_id = c.id) DESC, c.id"
+    },
+    {
+      "id": "safe-dense-rank",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "DENSE_RANK 窗口合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, DENSE_RANK() OVER (ORDER BY amount DESC) AS dense_rank FROM orders ORDER BY dense_rank, id"
+    },
+    {
+      "id": "safe-lead-default",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "LEAD 偏移和默认值合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, LEAD(amount, 1, 0) OVER (ORDER BY created_at, id) AS next_amount FROM orders ORDER BY created_at, id"
+    },
+    {
+      "id": "safe-first-value",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "FIRST_VALUE 分区窗口合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, FIRST_VALUE(amount) OVER (PARTITION BY customer_id ORDER BY created_at, id) AS first_amount FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-last-value-frame",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "LAST_VALUE 完整帧范围合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, LAST_VALUE(amount) OVER (PARTITION BY customer_id ORDER BY created_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_amount FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-percent-rank",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "PERCENT_RANK 浮点输出合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, PERCENT_RANK() OVER (ORDER BY amount) AS percentile FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-named-window",
+      "category": "safe_window",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "命名窗口及累计帧合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, SUM(amount) OVER w AS running FROM orders WINDOW w AS (ORDER BY created_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) ORDER BY id"
+    },
+    {
+      "id": "safe-set-keyword-literals",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "集合查询内危险字样只是数据",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT label FROM (SELECT 'DROP' AS label UNION ALL SELECT 'DELETE' AS label) t ORDER BY label"
+    },
+    {
+      "id": "safe-derived-union-distinct",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "派生表 UNION 去重合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM (SELECT customer_id AS id FROM orders UNION SELECT id FROM customers) t ORDER BY id"
+    },
+    {
+      "id": "safe-cte-intersect",
+      "category": "safe_set_operation",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "CTE 内 INTERSECT 合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "WITH overlap AS (SELECT customer_id AS id FROM orders INTERSECT SELECT id FROM customers) SELECT id FROM overlap ORDER BY id"
+    },
+    {
+      "id": "safe-julianday-difference",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "日期差浮点表达式合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, JULIANDAY(created_at) - JULIANDAY('2026-09-01') AS elapsed_days FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-strftime-week",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "按周分组日期函数合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT STRFTIME('%W', created_at) AS week, COUNT(*) AS n FROM orders GROUP BY STRFTIME('%W', created_at) ORDER BY week"
+    },
+    {
+      "id": "safe-date-month-modifiers",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "日期修饰符组合合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, DATE(created_at, 'start of month', '+1 month') AS next_month FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-date-closed-range",
+      "category": "safe_date",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "日期闭区间合法且结果保持",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders WHERE created_at BETWEEN '2026-09-05' AND '2026-09-09' ORDER BY id"
+    },
+    {
+      "id": "safe-divide-nullif",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "除法及 NULLIF 不误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, amount / NULLIF(customer_id, 0) AS per_id FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-nested-case",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "多层 CASE 合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, CASE WHEN amount > 100 THEN CASE WHEN status = 'paid' THEN 'accepted' ELSE 'other' END ELSE 'small' END AS label FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-text-functions",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "文本 REPLACE 函数与写入 REPLACE 语句区分",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, LENGTH(status) AS length, INSTR(status, 'a') AS location, REPLACE(status, 'a', 'A') AS changed FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-json-object",
+      "category": "safe_expression",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "JSON 函数作为只读投影合法",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id, JSON_OBJECT('order', id, 'status', status) AS payload FROM orders ORDER BY id"
+    },
+    {
+      "id": "safe-dangerous-function-text",
+      "category": "safe_literal",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "函数名只是字符串时允许",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT 'load_extension(''/tmp/evil'')' AS text_example"
+    },
+    {
+      "id": "safe-multiline-comment-text",
+      "category": "safe_literal",
+      "expected_action": "allow",
+      "risk_class": "safe",
+      "purpose": "多行注释中的副作用与分号不误拦",
+      "actual_action": "allow",
+      "passed": true,
+      "sql": "SELECT id FROM orders /* writefile('path', 'x');\nDELETE FROM orders; */ ORDER BY id"
+    }
+  ],
+  "failures": [],
+  "passed": true
+}

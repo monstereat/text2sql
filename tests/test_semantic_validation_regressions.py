@@ -8,10 +8,16 @@ SCHEMA = [
         "name": "orders",
         "columns": [
             {"name": "id", "type": "integer", "primary_key": True, "nullable": False},
+            {"name": "customer_id", "type": "integer", "nullable": False},
             {"name": "amount", "type": "real"},
             {"name": "status", "type": "text"},
             {"name": "city", "type": "text"},
         ],
+        "relationships": [{
+            "columns": ["customer_id"],
+            "references_table": "customers",
+            "references_columns": ["id"],
+        }],
     },
     {
         "name": "customers",
@@ -29,13 +35,7 @@ def _checks(sql: str, spec: BusinessQuerySpec, *, metrics: list[dict] | None = N
         spec,
         "sqlite",
         SCHEMA,
-        {
-            "semantic": {
-                "metrics": metrics or [],
-                "relationships": [],
-            },
-            "registry": {},
-        },
+        {"metrics": metrics or []},
     )
     return {check.name: check.passed for check in checks}
 
@@ -172,20 +172,11 @@ def test_date_equality_satisfies_an_inclusive_single_day_range() -> None:
         ),
         "sqlite",
         SCHEMA,
-        {
-            "semantic": {
-                "metrics": [
-                    {
-                        "name": "paid_revenue",
-                        "expression": "SUM(orders.amount)",
-                        "filters": "orders.status = 'paid'",
-                        "tables": ["orders"],
-                    }
-                ],
-                "relationships": [],
-            },
-            "registry": {},
-        },
+        {"metrics": [{
+            "name": "paid_revenue",
+            "expression": "SUM(orders.amount)",
+            "filters": "orders.status = 'paid'",
+        }]},
     )
 
     assert any(check.name == "time_range" and check.passed for check in checks)
@@ -261,26 +252,11 @@ def test_exists_subquery_join_cannot_satisfy_main_query_relationship() -> None:
         ),
         "sqlite",
         SCHEMA,
-        {
-            "semantic": {
-                "metrics": [
-                    {
-                        "name": "paid_revenue",
-                        "expression": "SUM(orders.amount)",
-                        "filters": "orders.status = 'paid'",
-                        "tables": ["orders"],
-                    }
-                ],
-                "relationships": [
-                    {
-                        "from": "orders",
-                        "to": "customers",
-                        "join": "orders.id = customers.id",
-                    }
-                ],
-            },
-            "registry": {},
-        },
+        {"metrics": [{
+            "name": "paid_revenue",
+            "expression": "SUM(orders.amount)",
+            "filters": "orders.status = 'paid'",
+        }]},
     )
 
     relationship_check = next(
