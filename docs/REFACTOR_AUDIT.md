@@ -213,14 +213,14 @@
 | 文件 | 改动 |
 |---|---|
 | `app/harness/contracts.py` | 七类 ContextKind、工具生命周期状态、ContextSource 元数据 |
-| `app/harness/context.py` | 确定性历史摘要、protected/kind manifest、压缩统计、预算利用率 |
-| `app/harness/model_gateway.py` | LangChain JSON mode、`response_format` 绑定 |
-| `app/harness/tool_runtime.py` | 工具状态事件、version/category/concurrency/approval 元数据 |
-| `app/harness/tools.py` | 只读 SQL 工具规范升级 |
-| `app/harness/retrieval.py` | 大 Schema 的相关表检索和外键补齐 |
-| `app/text2sql.py` | Schema 裁剪接入、上下文 kind/protected 标记 |
-| `app/insights.py` | 证据上下文 kind/protected 标记 |
-| `app/main.py` | `GET /api/v1/tools` |
+| `app/harness/context/builder.py` | 确定性历史摘要、protected/kind manifest、压缩统计、预算利用率 |
+| `app/harness/model_gateway/gateway.py` | LangChain JSON mode、`response_format` 绑定 |
+| `app/harness/tool_runtime/runtime.py` | 工具状态事件、version/category/concurrency/approval 元数据 |
+| `app/tools/readonly_sql.py` | 只读 SQL 工具规范升级 |
+| `app/domain/schema_retrieval.py` | 大 Schema 的相关表检索和外键补齐 |
+| `app/workflows/text2sql.py` | Schema 裁剪接入、上下文 kind/protected 标记 |
+| `app/workflows/insights.py` | 证据上下文 kind/protected 标记 |
+| `app/api/main.py` | `GET /api/v1/tools` |
 | `tests/test_harness_architecture.py` | Schema 检索、历史摘要、JSON mode、工具定义、Trace 行为回归 |
 
 ## 4.1 第二轮已实现功能
@@ -243,7 +243,7 @@
 | 数据拆分 | 问数题按 SHA256(id) 稳定拆为 development/holdout 并分别报告 |
 | 分层目录 | `api/domain/infrastructure/workflows/tools/harness`；旧路径保留兼容 alias；Harness 边界由自动测试约束 |
 
-新增文件：`app/harness/artifacts.py`、`cache.py`、`prompts.py`、`retrieval.py`、`scripts/evaluate_harness.py`、`evals/harness_cases.jsonl`。修改重点：`model_gateway.py`、`context.py`、`tool_runtime.py`、`observability.py`、`conversations.py`、`text2sql.py`、`insights.py`、`main.py`、`evaluation.py`。
+新增文件：`app/harness/storage/artifacts.py`、`app/harness/storage/cache.py`、`app/domain/prompts.py`、`app/domain/schema_retrieval.py`、`scripts/evaluate_harness.py`、`evals/harness_cases.jsonl`。修改重点：`app/harness/model_gateway/gateway.py`、`app/harness/context/builder.py`、`app/harness/tool_runtime/runtime.py`、`app/harness/observability/tracer.py`、`app/infrastructure/conversations.py`、`app/workflows/text2sql.py`、`app/workflows/insights.py`、`app/api/main.py`、`app/evaluation.py`。
 
 ## 5. 下一阶段建议
 

@@ -53,9 +53,9 @@ FLUSH PRIVILEGES;
 
 ```bash
 .venv/bin/python - <<'PY'
-from app.database import get_query_engine, refresh_schema
-from app.history import get_history
-from app.query_executor import execute_readonly
+from app.infrastructure.database import get_query_engine, refresh_schema
+from app.infrastructure.history import get_history
+from app.infrastructure.query_executor import execute_readonly
 
 print(refresh_schema())
 print(execute_readonly(get_query_engine(), "SELECT COUNT(*) AS n FROM orders", 10, 5))

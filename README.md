@@ -2,6 +2,21 @@
 
 Python + FastAPI 自然语言查数应用。支持数据库 Schema、独立指标口径、多轮澄清、结构化查询意图、OpenAI 兼容模型生成 SQL、AST 安全校验、SQL 语义验证与一次有界修复、结果正确性评测、查询证据链、ECharts 图表、证据型经营建议和查询历史。当前模型访问已统一到 LangChain Model Gateway，查询执行经过 Tool Runtime，上下文经分层裁剪后进入模型；详细设计见 [Agent Harness 架构](docs/ARCHITECTURE.md)，逐项对照上下文工程指南的重构审计见 [Refactor Audit](docs/REFACTOR_AUDIT.md)。
 
+## 目录结构
+
+```text
+app/
+├── api/             # FastAPI 应用、中间件和路由
+├── domain/          # 业务模型、SQL 安全、语义校验、Prompt、Schema 检索
+├── infrastructure/  # MySQL、查询执行、历史、会话、保存视图、Excel
+├── workflows/       # Text2SQL Planner、经营建议
+├── tools/           # 应用自有只读 SQL 工具
+├── harness/         # 通用 Context、Model Gateway、Tool Runtime、Trace
+└── static/          # 单页前端
+```
+
+`app/main.py`、`app/schemas.py`、`app/database.py` 等旧路径是兼容 alias；新代码使用分层后的 canonical 路径。更完整的边界说明见 [Agent Harness 架构](docs/ARCHITECTURE.md)。
+
 ## Agent Harness 架构
 
 主链路采用确定性编排，不做自由 ReAct 循环：模型只生成结构化 `QueryPlan`，后端负责安全、语义、执行和证据验证。
@@ -17,12 +32,12 @@ HTTP / trace middleware
   → 结果校验 / 证据链 / 可选经营建议
 ```
 
-- `app/harness/model_gateway.py`：所有模型调用通过 LangChain，不再由业务模块直接请求 Chat Completions。
-- `app/harness/context.py`：只有系统策略进入 system message；Schema、目录、历史、结果都带来源和信任标记，超预算时先丢低优先级来源，再把更旧的会话压缩成确定性摘要。
-- `app/harness/retrieval.py`：数据库表数量超过预算时，按当前问题、指标目录、表字段和外键关系选择相关 Schema；小库仍保持全量 Schema 行为。
-- `app/harness/tool_runtime.py`：模型不能提供数据库引擎或选择未注册工具；SQL 执行入口会再次做 AST 只读校验，并记录 validating/scheduled/executing/success/error 状态。
-- `app/harness/workflow.py`：显式状态迁移，终态后不可继续执行。
-- `app/harness/observability.py`：记录 request/run/model/tool 事件，默认只保存元数据和内容哈希，不保存完整 Prompt 或结果行。
+- `app/harness/model_gateway/gateway.py`：所有模型调用通过 LangChain，不再由业务模块直接请求 Chat Completions。
+- `app/harness/context/builder.py`：只有系统策略进入 system message；Schema、目录、历史、结果都带来源和信任标记，超预算时先丢低优先级来源，再把更旧的会话压缩成确定性摘要。
+- `app/domain/schema_retrieval.py`：数据库表数量超过预算时，按当前问题、指标目录、表字段和外键关系选择相关 Schema；小库仍保持全量 Schema 行为。
+- `app/harness/tool_runtime/runtime.py`：模型不能提供数据库引擎或选择未注册工具；SQL 执行入口会再次做 AST 只读校验，并记录 validating/scheduled/executing/success/error 状态。
+- `app/harness/workflow/state_machine.py`：显式状态迁移，终态后不可继续执行。
+- `app/harness/observability/tracer.py`：记录 request/run/model/tool 事件，默认只保存元数据和内容哈希，不保存完整 Prompt 或结果行。
 - 模型输出默认请求 JSON mode，同时保留 Pydantic 和业务校验；不支持 `response_format` 的服务可通过 `LLM_JSON_MODE=false` 关闭。
 
 当前仍是单 Agent + 确定性 Text2SQL 工作流。没有为了“多 Agent”而引入自由协作循环：该业务路径稳定、可测试，多 Agent 只会增加上下文隔离和 Token 成本。
@@ -126,7 +141,7 @@ uvicorn app.main:app --reload
 
 ### Schema 如何放进模型提示词
 
-查询时，`get_schema()` 先返回缓存的表结构。`app/text2sql.py` 的 `_schema_prompt()` 再遍历每张表，把表名、字段、主键和外键关系拼成普通文本，最后通过 `Schema:` 一并发给模型。这个过程只是把结构整理成模型易读的文字，不会查询业务数据。
+查询时，`get_schema()` 先返回缓存的表结构。`app/workflows/text2sql.py` 的 `_schema_prompt()` 再遍历每张表，把表名、字段、主键和外键关系拼成普通文本，最后通过 `Schema:` 一并发给模型。这个过程只是把结构整理成模型易读的文字，不会查询业务数据。
 
 例如会整理成：
 

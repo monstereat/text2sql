@@ -56,13 +56,13 @@ flowchart TB
 |---|---|---|
 | L1 接入/控制面 | FastAPI、Pydantic 请求模型、会话 ID | 当前无鉴权/RBAC/租户，属于已知限制 |
 | L2 编排 | `app/api/main.py` 的确定性问数流程 + `WorkflowRun` 状态机 | 不采用自由工具选择循环 |
-| L3 Runtime | `app/harness/workflow.py` 显式状态迁移 | 短同步任务；尚未落库为可恢复 Run |
+| L3 Runtime | `app/harness/workflow/state_machine.py` 显式状态迁移 | 短同步任务；尚未落库为可恢复 Run |
 | L4 Context | `app/harness/context/builder.py` | 来源、信任级别、优先级、Token 预算、内容哈希 |
-| L5-A Model Gateway | `app/harness/model_gateway.py`，基于 LangChain | 统一超时、重试、usage、错误分类和 prompt 版本 |
-| L5-B Tool Runtime | `app/harness/tool_runtime.py`、`app/harness/tools.py` | 只读 SQL 工具、Pydantic 参数、风险等级和 allowlist |
-| L6 状态/知识 | `conversations.py`、`history.py`、`saved_views.py` | MySQL 业务库与 state schema 分离；运行与运维见 `docs/MYSQL_OPERATIONS.md` |
+| L5-A Model Gateway | `app/harness/model_gateway/gateway.py`，基于 LangChain | 统一超时、重试、usage、错误分类和 prompt 版本 |
+| L5-B Tool Runtime | `app/harness/tool_runtime/runtime.py`、`app/tools/readonly_sql.py` | 只读 SQL 工具、Pydantic 参数、风险等级和 allowlist |
+| L6 状态/知识 | `app/infrastructure/conversations.py`、`history.py`、`saved_views.py` | MySQL 业务库与 state schema 分离；运行与运维见 `docs/MYSQL_OPERATIONS.md` |
 | L7 分布式 | 暂无 | 当前同步短任务，不为了“像 Agent”而引入队列 |
-| 横切可观测 | `app/harness/observability.py` | Run/Span/Event、模型/工具元数据、内容哈希 |
+| 横切可观测 | `app/harness/observability/tracer.py` | Run/Span/Event、模型/工具元数据、内容哈希 |
 | 横切评测 | `tests/`、`evals/` | 保持固定数据集和报告边界 |
 
 ## 3. 一次问数请求的数据流
@@ -113,12 +113,12 @@ sequenceDiagram
 | `app/tools/readonly_sql.py` | 只读 SQL 工具；AST 二次校验 + 执行 | 不提供写工具 |
 | `app/harness/storage/artifacts.py` | 大工具结果的受控文件 Artifact | 不通过无认证 HTTP 暴露原始结果 |
 | `app/harness/storage/cache.py` | 会话读取的进程内 TTL read-through 缓存 | 不替代 MySQL 持久库真实源 |
-| `app/harness/workflow.py` | 显式状态迁移，阻止终态后的执行 | 不负责跨进程恢复（当前限制） |
-| `app/harness/observability.py` | trace/span 事件、元数据、父子关系 | 默认不记录完整 Prompt、Token、结果行 |
+| `app/harness/workflow/state_machine.py` | 显式状态迁移，阻止终态后的执行 | 不负责跨进程恢复（当前限制） |
+| `app/harness/observability/tracer.py` | trace/span 事件、元数据、父子关系 | 默认不记录完整 Prompt、Token、结果行 |
 | `app/workflows/text2sql.py` | 领域提示词、QueryPlan 解析和业务规则 | 不直接使用 `httpx` 调供应商 |
 | `app/workflows/insights.py` | 建议生成、证据过滤、二次复核 | 不绕过 Model Gateway |
 | `app/api/main.py` | HTTP 接入、确定性编排、响应映射 | 不直接执行模型生成的原始 SQL |
-| `app/query_executor.py` | 数据库只读执行原语 | 不替代业务安全/语义校验 |
+| `app/infrastructure/query_executor.py` | 数据库只读执行原语 | 不替代业务安全/语义校验 |
 
 ## 5. 关键设计决策
 

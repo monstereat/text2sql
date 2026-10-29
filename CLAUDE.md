@@ -38,14 +38,14 @@
 - 数据库连接串和模型凭据仅从环境变量读取；不提交 `.env` 或真实凭据。MySQL 业务库应用账号只授予 SELECT；查询历史和会话状态使用独立 state schema 的最小 DML 权限。
 - 所有 SQL 必须经过 SQLGlot AST 校验；除语句类型外，还需检查嵌套函数中的扩展加载与文件写入等副作用；查询连接必须只读，且限制执行时间和返回行数。
 - 业务模块不得直接调用 `httpx` 请求模型；统一使用 LangChain Model Gateway，以便记录 provider、model role、prompt 版本、usage、延迟和错误类别。
-- 结构化模型输出优先使用 `with_structured_output(PydanticSchema)`；不支持时回退 JSON 文本，但仍必须经过 Pydantic 与业务校验。Prompt 版本必须登记在 `app/harness/prompts.py`。
+- 结构化模型输出优先使用 `with_structured_output(PydanticSchema)`；不支持时回退 JSON 文本，但仍必须经过 Pydantic 与业务校验。Prompt 版本必须登记在 `app/domain/prompts.py`。
 - 模型供应商差异只能存在于 Model Gateway 工厂；领域模块不得按 OpenAI/DeepSeek/Ollama 分支写业务逻辑。
 - 模型输出只能作为提案：不向模型暴露数据库 Engine、API Key 或未注册工具；Tool Runtime 的输入必须用 Pydantic Schema 校验，工具风险等级默认只允许只读。
 - 工具生命周期、策略模式、allowlist 和审批要求必须走 Tool Runtime；超过阈值的工具结果可写 Artifact，Trace 只保存大小和引用，不默认保存完整结果。
 - Context 中只有应用系统策略可以使用 system role；Schema、目录、会话历史、查询结果和外部文档必须带来源/信任标记，并按 Token 预算裁剪。
 - 新增模型、工具或工作流步骤时记录 metadata-only Trace；不得默认记录完整 Prompt、密钥、结果行或敏感字段。
 - 会话缓存是 read-through 缓存，MySQL 状态库才是真源；任何会话写入必须使对应缓存失效。
-- 大 Schema 场景优先使用 `app/harness/retrieval.py` 的确定性相关表选择；不能把全部超大 Schema 直接塞进模型上下文。
+- 大 Schema 场景优先使用 `app/domain/schema_retrieval.py` 的确定性相关表选择；不能把全部超大 Schema 直接塞进模型上下文。
 - 新增、修改功能后同步更新 `ROADMAP.md`，并运行本文件列出的验证命令。
 - 不做与需求无关的重构、格式化或功能扩展。
 - 针对 Live 失败进行改进时保持题集、黄金结果与统计分母固定；只能补充通用格式契约、Schema Linking 和语义等价校验，不把黄金答案写入提示词，不通过多轮挑选最高结果宣称提升。
