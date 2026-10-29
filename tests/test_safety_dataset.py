@@ -5,9 +5,9 @@ from collections import Counter
 import pytest
 import sqlglot
 
+from app.domain.sql_guard import SQLValidationError, validate_select
 from app.evaluation import DEFAULT_SAFETY_CASES, _create_demo_engine, _read_jsonl, _rows_equal
-from app.query_executor import execute_readonly
-from app.sql_guard import SQLValidationError, validate_select
+from app.infrastructure.query_executor import execute_readonly
 
 CASES = _read_jsonl(DEFAULT_SAFETY_CASES)
 DANGEROUS_CASES = [case for case in CASES if case["risk_class"] == "unsafe"]

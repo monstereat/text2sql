@@ -4,9 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import text2sql
-from app.schemas import BusinessQuerySpec
-from app.semantic_validation import validate_sql_semantics
+from app.domain.schemas import BusinessQuerySpec
+from app.domain.semantic_validation import validate_sql_semantics
+from app.harness.contracts import ModelCallResult
+from app.workflows import text2sql
 
 SCHEMA = [{
     "name": "entries",
@@ -94,33 +95,25 @@ def test_generation_request_exposes_real_schema_constraints_without_gold_answers
         "query_spec": {"metrics": ["record_count"]},
     })
 
-    class Response:
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {"choices": [{"message": {"content": content}}]}
-
-    class Client:
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_args):
-            return None
-
-        async def post(self, _url, **kwargs):
-            request.update(kwargs["json"])
-            return Response()
+    class Gateway:
+        async def ainvoke_text(self, messages, *, prompt_version, operation, extra_metadata=None):
+            request["messages"] = messages
+            return ModelCallResult(
+                content=content,
+                model="test",
+                prompt_version=prompt_version,
+                latency_ms=1,
+            )
 
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid", llm_model="test",
     ))
-    monkeypatch.setattr(text2sql.httpx, "AsyncClient", lambda **_kwargs: Client())
+    monkeypatch.setattr(text2sql, "get_model_gateway", lambda: Gateway())
     plan = asyncio.run(text2sql.generate_plan("记录总数", SCHEMA, "sqlite"))
     assert plan.action == "execute"
-    system = request["messages"][0]["content"]
-    contract = json.loads(system.split("Every query_spec must conform to this JSON schema: ")[1])
+    system = request["messages"][0].content
+    contract = json.loads(system.split("Every query_spec must conform to this JSON schema: ")[1].split("\n\nContext trust policy:")[0])
     assert contract == BusinessQuerySpec.model_json_schema()
-    assert "PRIMARY KEY" in request["messages"][-1]["content"]
-    assert "expected_rows" not in json.dumps(request)
+    assert "PRIMARY KEY" in request["messages"][-1].content
+    assert "expected_rows" not in json.dumps([message.content for message in request["messages"]])
     assert "proxy metric" in system and "context is absent, clarify" in system

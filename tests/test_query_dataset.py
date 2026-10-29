@@ -9,12 +9,12 @@ import pytest
 from sqlalchemy import create_engine, inspect
 
 from app.demo_data import seed_demo_data
-from app.query_executor import execute_readonly
-from app.query_registry import get_catalog
-from app.schemas import BusinessQuerySpec
-from app.semantic_layer import get_semantic_catalog
-from app.semantic_validation import validate_sql_semantics
-from app.sql_guard import validate_select
+from app.domain.query_registry import get_catalog
+from app.domain.schemas import BusinessQuerySpec
+from app.domain.semantic_layer import get_semantic_catalog
+from app.domain.semantic_validation import validate_sql_semantics
+from app.domain.sql_guard import validate_select
+from app.infrastructure.query_executor import execute_readonly
 
 CASES_PATH = Path(__file__).resolve().parents[1] / "evals" / "cases.jsonl"
 CASES = [json.loads(line) for line in CASES_PATH.read_text(encoding="utf-8").splitlines()]

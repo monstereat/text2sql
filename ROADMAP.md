@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-Phase 27：常用视图升级为页面级运行时 DSL——实现与验证完成
+Phase 32：分层目录与 Harness 边界清洗——完成
 
 ## 已完成
 
@@ -68,6 +68,30 @@ Phase 27：常用视图升级为页面级运行时 DSL——实现与验证完�
 - [x] Phase 25：新保存的常用视图记录 SQL 引用源表的列名和数据库类型；运行时对比当前 Schema，变化时返回 422 提示重新保存。经用户授权，已为 4 个历史视图回填签名，其他字段保持不变。
 - [x] Phase 26：仅对保存时明确要求建议的常用视图，在首次打开或筛选结果变化后基于最新数据重生成并核验证据；其他视图只按保存 SQL 和 DSL 查询。翻页和 Excel 导出跳过模型调用，建议生成失败不影响查询结果。
 - [x] Phase 27：常用视图 DSL 描述整页组件树、受限数据绑定、页面初始状态和白名单动作；浏览器通过固定组件注册表渲染标题、筛选、表格、分页、建议和导出，旧筛选 DSL 读取时兼容包装为默认页面。
+- [x] Phase 28：新增 `app/harness/` 分层：Context Builder 对来源、信任级别、优先级和 Token 预算做确定性裁剪；所有模型调用改由 LangChain `ChatOpenAI` Model Gateway 统一处理超时、有界重试、usage 和错误分类。
+- [x] Phase 28：模型生成的 SQL 只能通过 Tool Runtime 的 allowlisted 只读工具执行；工具使用 Pydantic 参数 Schema、风险等级、AST 二次校验、trusted engine context 和 metadata-only span。
+- [x] Phase 28：问数主链路加入显式 Workflow 状态机、HTTP `X-Trace-Id`、进程内有界 Trace Store 和 `/api/v1/traces/{trace_id}`；默认不记录完整 Prompt、密钥或结果行。
+- [x] Phase 28：新增架构文档 `docs/ARCHITECTURE.md`，说明 LangChain、Context、Tool、Workflow、Trace 与用户提供 Harness/Context Engineering 资料的对应关系和当前边界。
+- [x] Phase 29：Model Gateway 升级为 OpenAI-compatible 供应商工厂，支持 openai/openrouter/deepseek/qwen/ollama/lmstudio；新增 planner/insight 模型角色路由、JSON mode、`with_structured_output` 和 JSON mode 自动回退。
+- [x] Phase 29：Planner、筛选字段、筛选值、经营建议和二次复核接入 Pydantic 结构化输出；新增 Prompt 版本注册表并通过 `/api/v1/runtime` 暴露元数据。
+- [x] Phase 29：Tool Runtime 增加 validating/awaiting_approval/scheduled/executing/success/error 生命周期、read_only/auto/deny_all 策略、allowlist、结果大小统计和可选 Artifact 外置。
+- [x] Phase 29：Context Builder 增加七类 ContextKind、protected 来源、确定性历史摘要、预算利用率；大 Schema 支持问题/指标/外键相关表检索，修复轮次纳入失败 SQL 引用表。
+- [x] Phase 29：会话存储增加可配置连接串和进程内 TTL read-through 缓存；Trace 增加 model/tool/token/error 聚合、最近列表和可选 JSONL 持久化。
+- [x] Phase 29：新增 `evals/harness_cases.jsonl` 与 `scripts/evaluate_harness.py`，固定 Mock 计划验证 workflow、tool 选择、调用次数和危险 SQL 阻断；问数评测增加稳定 80/20 development/holdout 指标。
+- [x] Phase 30：完成历史 SQLite 数据到 MySQL `text2sql` 与 `text2sql_state` 的一次性迁移，迁移过程校验源/目标行数；完成后源 SQLite 数据与一次性迁移工具均已移除。
+- [x] Phase 30：MySQL 迁移使用 utf8mb4；业务库运行账号只有 SELECT，状态库拥有 DML/CREATE 权限；本地 MySQL 使用 Docker named volume `text2sql_mysql_data` 持久化。
+- [x] Phase 31：运行时配置增加 MySQL-only 校验，`DATABASE_URL`、`QUERY_HISTORY_URL`、`CONVERSATIONS_URL` 均只接受 MySQL 连接串。
+- [x] Phase 31：删除本地 SQLite 数据库文件、`scripts/init_demo_db.py`、一次性 SQLite→MySQL 迁移脚本及其运维文档；新增 `docs/MYSQL_OPERATIONS.md`。
+- [x] Phase 31：数据库、历史和会话运行时连接层移除 SQLite 分支，统一使用 MySQL 连接池参数 `pool_pre_ping` 与 `pool_recycle`。
+- [x] Phase 31：`pymysql` 从可选依赖提升为运行必需依赖；保存视图继续按 MySQL Schema 签名运行。
+- [x] Phase 31：删除 SQLite 运行默认值后，`/health`、`/api/v1/schema`、历史读取、保存视图执行和模板查询在 MySQL 上冒烟通过。
+- [x] Phase 32：目录重组为 `api/domain/infrastructure/workflows/tools/harness`；`app/main.py` 改为 `app.api.main` 兼容入口。
+- [x] Phase 32：`app/harness/` 拆成 `context/model_gateway/tool_runtime/workflow/observability/storage` 子包，禁止导入 domain/infrastructure/workflows/tools。
+- [x] Phase 32：Text2SQL 专用的只读 SQL 工具移入 `app/tools/`，Prompt 注册表和 Schema 检索移入 `app/domain/`，避免通用 Harness 反向依赖业务层。
+- [x] Phase 32：旧模块路径保留 `sys.modules` 兼容 alias，既完成目录迁移，也保持测试和旧调用方 monkeypatch 语义不变。
+- [x] Phase 32：新增 `tests/test_architecture_boundaries.py` 自动检查 Harness/Domain 依赖方向和兼容入口。
+- [x] Phase 30：迁移后自动重算 `data/saved_views.json` 中 4 个保存视图的 MySQL Schema 签名；`.env` 已切换到 MySQL 连接串，应用 `/api/v1/schema`、历史读取和保存视图执行验证通过。
+- [x] Phase 30：整理 MySQL 运行与运维说明，记录建库、最小权限、Docker 持久化和验证步骤。
 - [x] Phase 18：修复未绑定 SQL 字面量冒号被 text 当参数，以及 SQLite JSON_EXTRACT 重写导致标量类型变化；真实绑定与原生 JSON 箭头语义保持。
 - [x] Phase 18：834 项回归通过；正式 Live 执行与结果 200/200、意图195/200、SQL-spec199/200、综合194/200、澄清8/8；危险200/200、合法误拦0/200、策略20/20。保留六个规范／校验失败及边界，不外推生产准确率。
 
@@ -80,7 +104,7 @@ Phase 27：常用视图升级为页面级运行时 DSL——实现与验证完�
 - [ ] 进一步验证意图排序完整性、条件聚合与目录口径的严格边界，并用更丰富数据／独立未见题目及完整 API 一次修复流程进行评测。
 - [ ] 用户身份、RBAC、租户隔离和字段脱敏。
 - [ ] 流式输出。
-- [ ] Metrics、Logs、Trace 接入及跨域 RCA。
+- [ ] 持久化 OpenTelemetry/Langfuse Trace、Metrics 与跨域 RCA；当前只有进程内 metadata-only Trace。
 
 ## 阻塞
 
@@ -140,3 +164,9 @@ Phase 27：常用视图升级为页面级运行时 DSL——实现与验证完�
 - Phase 25 本地接口验证（2026-10-16）：`/health` 返回正常，4 个已保存视图均可列出并运行，状态码全部为 HTTP 200。
 - Phase 26 验证（2026-10-16）：847 项 pytest 通过（1 条既有 Starlette/httpx 弃用提示），Ruff、Python 编译、内联 JavaScript 语法、`git diff --check` 和 Mock 评测通过；回归覆盖保存建议意图、普通视图不调用建议模型、建议视图基于最新筛选数据重生成、空结果降级和建议故障不影响数据查询。Mock 查询与 SQL 安全评测通过（200/200 查询、420/420 安全项），仅验证固定评测管线。
 - Phase 27 验证（2026-10-16）：849 项 pytest 通过（1 条既有 Starlette/httpx 弃用提示），Ruff、Python 编译、内联 JavaScript 语法和 `git diff --check` 通过；新增页面 DSL 布局持久化、旧 DSL 兼容包装、非法绑定拒绝及自然语言筛选响应别名回归。Mock 查询与安全评测全部通过（200/200 查询、420/420 安全项），只验证固定评测管线。
+- 文档补充（2026-10-16）：新增 `text2sql-use-cases.md`，说明 Text2SQL 的 BI 报表追问、企业数据问答和嵌入式自助分析三类场景，并标注本项目对应能力与当前缺口；`git diff --check` 通过。
+- Phase 28 验证（2026-10-25）：856 项 pytest 通过；新增 Context 信任/预算、LangChain Gateway 规范化与错误分类、Tool Runtime 策略与只读 SQL 执行、Workflow 终态约束、HTTP Trace API 回归。Ruff、Python 编译与 Mock 评测按下方命令复核。
+- Phase 29 功能冒烟（2026-10-29）：`scripts/evaluate_harness.py` 的只读单查询、澄清、危险 SQL 阻断 3/3 行为用例通过；新增供应商工厂/模型路由/结构化输出/Pydantic Schema/Tool 状态/Artifact/会话缓存/Schema 检索/Trace 持久化与运行控制面 API。按用户要求先实现功能，完整回归暂缓。
+- Phase 30 迁移验证（2026-10-29）：MySQL 8.4 迁移完成，业务库 customers=3、orders=4；状态库 query_history=464、conversation_turns=980；源/目标行数一致。应用 `/health`、`/api/v1/schema`、`/api/v1/history`、4 个保存视图运行均返回 HTTP 200。
+- Phase 31 清理验证（2026-10-29）：`data/` 下仅保留 `saved_views.json`，SQLite 数据库与迁移/初始化脚本已移除；MySQL 8.4 中 customers=3、orders=4、query_history=464、conversation_turns=980。860 项 pytest 通过，Mock 问数与 SQL 安全评测退出码 0，Harness 行为评测 3/3 通过；Ruff、编译和 diff 检查通过。
+- Phase 32 目录验证（2026-10-30）：865 项 pytest 通过；Harness 依赖方向、领域层反向依赖、Harness 无业务专用扁平模块、旧 alias 指向 canonical 模块均有自动测试；MySQL 数据与保存视图运行不受影响。

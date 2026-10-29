@@ -1,7 +1,7 @@
 """Regression cases for semantic checks that must reject invalid query plans."""
 
-from app.schemas import BusinessQuerySpec
-from app.semantic_validation import validate_sql_semantics
+from app.domain.schemas import BusinessQuerySpec
+from app.domain.semantic_validation import validate_sql_semantics
 
 SCHEMA = [
     {

@@ -4,35 +4,28 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import text2sql
-from app.schemas import BusinessQuerySpec
-from app.text2sql import Text2SQLError
+from app.domain.schemas import BusinessQuerySpec
+from app.harness.contracts import ModelCallResult
+from app.workflows import text2sql
+from app.workflows.text2sql import Text2SQLError
 
 
-class _Response:
+class _FakeGateway:
     def __init__(self, content: str) -> None:
         self.content = content
 
-    def raise_for_status(self) -> None:
-        return None
+    async def ainvoke_text(self, messages, *, prompt_version, operation, extra_metadata=None):
+        return ModelCallResult(
+            content=self.content,
+            model="test-model",
+            prompt_version=prompt_version,
+            latency_ms=1,
+        )
 
-    def json(self) -> dict:
-        return {"choices": [{"message": {"content": self.content}}]}
 
-
-class _Client:
-    def __init__(self, content: str) -> None:
-        self.content = content
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *_args):
-        return None
-
-    async def post(self, *_args, **_kwargs) -> _Response:
-        return _Response(self.content)
-
+def _install_fake_gateway(monkeypatch, content: str) -> None:
+    gateway = _FakeGateway(content)
+    monkeypatch.setattr(text2sql, "get_model_gateway", lambda: gateway)
 
 def test_generate_plan_parses_structured_business_intent(monkeypatch) -> None:
     response = json.dumps({
@@ -50,7 +43,7 @@ def test_generate_plan_parses_structured_business_intent(monkeypatch) -> None:
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid/v1", llm_model="test"
     ))
-    monkeypatch.setattr(text2sql.httpx, "AsyncClient", lambda **_kwargs: _Client(response))
+    _install_fake_gateway(monkeypatch, response)
 
     plan = asyncio.run(text2sql.generate_plan("已支付营收是多少？", [], "sqlite"))
 
@@ -77,7 +70,7 @@ def test_generate_plan_parses_multiple_independent_analyses(monkeypatch) -> None
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid/v1", llm_model="test"
     ))
-    monkeypatch.setattr(text2sql.httpx, "AsyncClient", lambda **_kwargs: _Client(response))
+    _install_fake_gateway(monkeypatch, response)
 
     plan = asyncio.run(text2sql.generate_plan("订单数和金额", [], "sqlite"))
 
@@ -91,7 +84,7 @@ def test_generate_plan_rejects_more_than_four_analyses(monkeypatch) -> None:
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid/v1", llm_model="test"
     ))
-    monkeypatch.setattr(text2sql.httpx, "AsyncClient", lambda **_kwargs: _Client(response))
+    _install_fake_gateway(monkeypatch, response)
 
     with pytest.raises(Text2SQLError, match="最多支持 4 项"):
         asyncio.run(text2sql.generate_plan("复合查询", [], "sqlite"))
@@ -101,9 +94,7 @@ def test_generate_plan_rejects_unstructured_sql_response(monkeypatch) -> None:
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid/v1", llm_model="test"
     ))
-    monkeypatch.setattr(
-        text2sql.httpx, "AsyncClient", lambda **_kwargs: _Client("SELECT COUNT(*) FROM orders")
-    )
+    _install_fake_gateway(monkeypatch, "SELECT COUNT(*) FROM orders")
 
     with pytest.raises(Text2SQLError, match="结构化业务意图"):
         asyncio.run(text2sql.generate_plan("订单有几笔？", [], "sqlite"))
@@ -118,7 +109,7 @@ def test_generate_plan_rejects_empty_business_intent(monkeypatch) -> None:
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid/v1", llm_model="test"
     ))
-    monkeypatch.setattr(text2sql.httpx, "AsyncClient", lambda **_kwargs: _Client(content))
+    _install_fake_gateway(monkeypatch, content)
 
     with pytest.raises(Text2SQLError, match="未能从问题中提取"):
         asyncio.run(text2sql.generate_plan("一共有多少位客户？", [], "sqlite"))

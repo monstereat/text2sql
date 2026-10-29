@@ -2,8 +2,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app import main
-from app.schemas import BusinessInsights, BusinessQuerySpec
-from app.text2sql import PlannedQuery, QueryPlan, Text2SQLError
+from app.domain.schemas import BusinessInsights, BusinessQuerySpec
+from app.workflows.text2sql import PlannedQuery, QueryPlan, Text2SQLError
 
 
 def _query_engine(tmp_path):

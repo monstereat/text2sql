@@ -1,8 +1,8 @@
 import pytest
 
+from app.domain.sql_guard import SQLValidationError, validate_select
 from app.evaluation import _create_demo_engine
-from app.query_executor import execute_readonly
-from app.sql_guard import SQLValidationError, validate_select
+from app.infrastructure.query_executor import execute_readonly
 
 
 @pytest.fixture

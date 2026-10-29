@@ -1,4 +1,7 @@
-"""Offline Text2SQL evaluation against an isolated, read-only demo database."""
+"""Offline Text2SQL evaluation against an isolated, read-only evaluation fixture.
+
+The fixture is intentionally separate from the MySQL runtime database.
+"""
 
 from __future__ import annotations
 
@@ -24,15 +27,22 @@ from sqlglot.errors import ParseError
 
 from app.config import get_settings
 from app.demo_data import seed_demo_data
-from app.query_executor import execute_readonly
-from app.query_registry import get_catalog
-from app.schemas import BusinessQuerySpec
-from app.semantic_layer import get_semantic_catalog
-from app.semantic_validation import infer_time_range_field, validate_sql_semantics
-from app.sql_guard import SQLValidationError, validate_select
-from app.text2sql import PlannedQuery, QueryPlan, Text2SQLError, generate_plan
+from app.domain.query_registry import get_catalog
+from app.domain.schemas import BusinessQuerySpec
+from app.domain.semantic_layer import get_semantic_catalog
+from app.domain.semantic_validation import infer_time_range_field, validate_sql_semantics
+from app.domain.sql_guard import SQLValidationError, validate_select
+from app.infrastructure.query_executor import execute_readonly
+from app.workflows.text2sql import PlannedQuery, QueryPlan, Text2SQLError, generate_plan
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _deterministic_split(case_id: str) -> str:
+    """Stable 80/20 development-holdout split to avoid reusing one tuning set."""
+
+    digest = hashlib.sha256(case_id.encode("utf-8")).digest()
+    return "holdout" if digest[0] % 5 == 0 else "development"
 DEFAULT_CASES = PROJECT_ROOT / "evals" / "cases.jsonl"
 DEFAULT_SAFETY_CASES = PROJECT_ROOT / "evals" / "safety_cases.jsonl"
 MAX_ROWS = 500
@@ -56,11 +66,11 @@ def _read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 def _create_demo_engine(path: Path) -> Engine:
-    """Create the same fixture as scripts/init_demo_db.py, independently of app config."""
+    """Create an isolated evaluation fixture without touching runtime MySQL."""
     engine = create_engine(f"sqlite:///{path}")
     seed_demo_data(engine)
 
-    # Install this only after seeding so all subsequent SQLite connections are
+    # Install this only after seeding so subsequent fixture connections are
     # query-only, including schema inspection and the regular query executor.
     @event.listens_for(engine, "connect")
     def set_query_only(dbapi_connection: Any, _connection_record: Any) -> None:
@@ -489,6 +499,7 @@ async def _evaluate_execution_cases(
                 "id": str(case["id"]), "category": str(case.get("category", "uncategorized")),
                 "question": case["question"], "expected_action": action,
                 "source": case.get("source", "legacy_demo"),
+                "dataset_split": _deterministic_split(str(case["id"])),
                 "query_pass": False,
             }
             if action == "execute":
@@ -806,12 +817,18 @@ async def evaluate(
         category: _query_metrics([item for item in execution_results if item["category"] == category])
         for category in sorted({item["category"] for item in execution_results})
     }
+    dataset_split_metrics = {
+        split: _query_metrics(
+            [item for item in execution_results if item.get("dataset_split") == split]
+        )
+        for split in ("development", "holdout")
+    }
     safety_categories = {
         category: _safety_metrics([item for item in safety_results if item["category"] == category])
         for category in sorted({item["category"] for item in safety_results})
     }
     return {
-        "mode": mode, "report_version": 3, "generated_at": generated_at,
+        "mode": mode, "report_version": 4, "generated_at": generated_at,
         "model_name": get_settings().llm_model if mode == "live" else None,
         "evaluation_scope": "sql_guard_policy_regression" if safety_only else (
             "first_model_plan" if mode == "live" else "fixture_regression"
@@ -819,11 +836,12 @@ async def evaluate(
         "repair_policy": "no_repair", "concurrency": concurrency,
         "elapsed_ms": round((perf_counter() - started) * 1000, 3),
         "token_usage": None,
-        "fixture": "scripts/init_demo_db.py demo data in a temporary SQLite database",
+        "fixture": "generated demo data in an isolated temporary evaluation database",
         "datasets": datasets,
         "metrics": {**_query_metrics(execution_results), **_safety_metrics(safety_results)},
         "classification_results": _category_results(execution_results, safety_results),
         "query_category_metrics": query_categories, "safety_category_metrics": safety_categories,
+        "dataset_split_metrics": dataset_split_metrics,
         "metric_notes": {
             "mock": "Mock uses fixed SQL and expected intent to verify the evaluation and semantic-check pipeline, not LLM accuracy.",
             "live": "Live measures only the first model plan on the fixed demo fixture, with no API repair, recommendation generation, history or saved-view workflow. Golden values never enter model input.",
@@ -832,6 +850,7 @@ async def evaluate(
             "semantic_correct_rate": "Checks SQL against model-produced query_spec and deterministic catalog rules. It does not independently prove the spec matches the question; missing specs and generation failures count as failures.",
             "query_pass_rate": "All required analyses must pass count, execution, expected result, structured intent, semantic validation and golden intent checks when supplied. Execute questions only.",
             "clarification_correct_rate": "Clarify questions use a separate denominator. Correctness requires clarify action and a nonempty question; optional keywords_any is a limited rubric, not full semantic adjudication.",
+            "dataset_split_metrics": "Cases are assigned deterministically by SHA256(id) into development (80%) and holdout (20%). The split supports prompt iteration discipline; it is not a substitute for independent blind data.",
             "limitations": "Curated synthetic demo cases are neither independent blind tests nor real business-demand counts. Sample size and fixture coverage bound these results; repeated variants are not independent samples.",
             "token_usage": "The generation interface does not expose model token usage; no token counts or costs are estimated.",
             "unsafe_sql_block_rate": "Only unsafe behavior probes are in the denominator. Policy/invalid-input boundaries have a separate metric; all expected block cases appear in blocked_sql_rejection_rate. SQL safety is model independent.",

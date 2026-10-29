@@ -1,6 +1,33 @@
 # Text2SQL
 
-Python + FastAPI 自然语言查数应用。支持数据库 Schema、独立指标口径、多轮澄清、结构化查询意图、OpenAI 兼容模型生成 SQL、AST 安全校验、SQL 语义验证与一次有界修复、结果正确性评测、查询证据链、ECharts 图表、证据型经营建议和查询历史。
+Python + FastAPI 自然语言查数应用。支持数据库 Schema、独立指标口径、多轮澄清、结构化查询意图、OpenAI 兼容模型生成 SQL、AST 安全校验、SQL 语义验证与一次有界修复、结果正确性评测、查询证据链、ECharts 图表、证据型经营建议和查询历史。当前模型访问已统一到 LangChain Model Gateway，查询执行经过 Tool Runtime，上下文经分层裁剪后进入模型；详细设计见 [Agent Harness 架构](docs/ARCHITECTURE.md)，逐项对照上下文工程指南的重构审计见 [Refactor Audit](docs/REFACTOR_AUDIT.md)。
+
+## Agent Harness 架构
+
+主链路采用确定性编排，不做自由 ReAct 循环：模型只生成结构化 `QueryPlan`，后端负责安全、语义、执行和证据验证。
+
+```text
+HTTP / trace middleware
+  → Workflow 状态机
+  → ContextBuilder（信任级别、优先级、Token 预算）
+  → LangChain ModelGateway（ChatOpenAI、超时、重试、usage、错误分类）
+  → SQL AST / 语义校验
+  → ToolRuntime（allowlist、Pydantic 参数、只读 SQL 工具）
+  → 只读数据库
+  → 结果校验 / 证据链 / 可选经营建议
+```
+
+- `app/harness/model_gateway.py`：所有模型调用通过 LangChain，不再由业务模块直接请求 Chat Completions。
+- `app/harness/context.py`：只有系统策略进入 system message；Schema、目录、历史、结果都带来源和信任标记，超预算时先丢低优先级来源，再把更旧的会话压缩成确定性摘要。
+- `app/harness/retrieval.py`：数据库表数量超过预算时，按当前问题、指标目录、表字段和外键关系选择相关 Schema；小库仍保持全量 Schema 行为。
+- `app/harness/tool_runtime.py`：模型不能提供数据库引擎或选择未注册工具；SQL 执行入口会再次做 AST 只读校验，并记录 validating/scheduled/executing/success/error 状态。
+- `app/harness/workflow.py`：显式状态迁移，终态后不可继续执行。
+- `app/harness/observability.py`：记录 request/run/model/tool 事件，默认只保存元数据和内容哈希，不保存完整 Prompt 或结果行。
+- 模型输出默认请求 JSON mode，同时保留 Pydantic 和业务校验；不支持 `response_format` 的服务可通过 `LLM_JSON_MODE=false` 关闭。
+
+当前仍是单 Agent + 确定性 Text2SQL 工作流。没有为了“多 Agent”而引入自由协作循环：该业务路径稳定、可测试，多 Agent 只会增加上下文隔离和 Token 成本。
+
+每个响应都带 `X-Trace-Id`，可用 `GET /api/v1/traces/{trace_id}` 查看最近请求的内存 Trace。当前 Trace 为进程内有界存储，尚未接入 OpenTelemetry 或持久化任务队列。
 
 ## 快速开始
 
@@ -9,10 +36,9 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e '.[dev]'
 cp .env.example .env
-python scripts/init_demo_db.py
 ```
 
-在 `.env` 中配置 `LLM_API_KEY` 和 `LLM_MODEL`，然后启动：
+在 `.env` 中配置 MySQL 业务库、查询历史库、会话库连接串，以及 `LLM_API_KEY` 和 `LLM_MODEL`。MySQL 初始化、权限和运维见 [MySQL 运行与运维](docs/MYSQL_OPERATIONS.md)，然后启动：
 
 ```bash
 uvicorn app.main:app --reload
@@ -31,6 +57,10 @@ uvicorn app.main:app --reload
 - `POST /api/v1/saved-views`：二次执行并校验查询，保存为常用标签。
 - `POST /api/v1/saved-views/{id}/run`：按参数执行保存视图，支持限定字段筛选、关键词搜索、白名单排序和分页；每次执行重新检查只读 SQL、筛选 DSL、结果字段，以及视图保存时记录的源表结构（旧视图没有签名时沿用原有检查），并读取当前数据库数据。只有保存时记录了建议意图，默认才根据最新筛选结果生成建议；客户端可传 `include_insights: true/false` 显式开启或跳过建议生成，页面翻页和导出时会跳过模型调用。
 - `GET /api/v1/history?limit=20`：读取最近查询记录。
+- `GET /api/v1/runtime`：读取不含密钥的运行时快照，包括模型角色路由、上下文预算、Prompt 版本、工具策略和 Trace 配置。
+- `GET /api/v1/tools`：读取 allowlisted 工具定义、输入 JSON Schema、风险等级、版本、审批要求和产物外置阈值。
+- `GET /api/v1/traces?limit=20`：列出最近 Trace 的聚合摘要，包括模型调用数、工具调用数、Token 总数和错误事件数。
+- `GET /api/v1/traces/{trace_id}`：读取最近一次请求的元数据级 Trace；响应头 `X-Trace-Id` 可用于定位。
 
 常用视图使用版本 2 的页面 DSL 描述整页组件树，组件包括标题、筛选区、表格、分页、建议面板和 Excel 导出按钮。页面节点用 `componentName` 指定固定组件，用 `props` 绑定视图数据、查询结果、筛选 DSL 或页面状态；`actions` 只能触发已登记的视图查询和导出操作。浏览器通过固定组件注册表渲染这些节点，不执行 DSL 中的 JavaScript。这个运行时结构参考了 [Alibaba lowcode-engine 的组件树和 Renderer 设计](https://github.com/alibaba/lowcode-engine/blob/main/docs/docs/guide/expand/runtime/renderer.md)，当前提供运行时渲染，没有可视化搭建器。没有页面 DSL 的历史视图会在读取时临时包装成默认页面，不会自动改写 `data/saved_views.json`。
 
@@ -125,20 +155,31 @@ python scripts/refresh_schema.py \
   --url http://text2sql-2.internal:8000
 ```
 
-不要用负载均衡器的同一个地址代替所有实例地址：一次请求只会到达一个进程，而 Schema 缓存是进程内的。若一个实例运行多个 worker，刷新请求也只能命中其中一个 worker；其他 worker 会在各自缓存 TTL 到期后更新，或通过滚动重启立即更新。`scripts/init_demo_db.py` 仅用于初始化本地演示库，不是生产迁移工具。
+不要用负载均衡器的同一个地址代替所有实例地址：一次请求只会到达一个进程，而 Schema 缓存是进程内的。若一个实例运行多个 worker，刷新请求也只能命中其中一个 worker；其他 worker 会在各自缓存 TTL 到期后更新，或通过滚动重启立即更新。MySQL 业务表由业务系统维护，本项目只读查询，不在应用内创建或写入业务表。
 
 ## 配置
 
 复制 `.env.example` 为 `.env` 后按需设置：
 
-- `DATABASE_URL`：待查询数据库。SQLite 默认 `sqlite:///./data/demo.db`。
-- `QUERY_HISTORY_URL`：查询历史库，默认独立的本地 SQLite 文件。
-- `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`：OpenAI 兼容 Chat Completions API。
+- `DATABASE_URL`：MySQL 业务只读库，例如 `mysql+pymysql://user:pass@host:3306/text2sql?charset=utf8mb4`；运行时配置只接受 MySQL。
+- `QUERY_HISTORY_URL`：MySQL 查询历史库，例如 `mysql+pymysql://user:pass@host:3306/text2sql_state?charset=utf8mb4`。
+- `LLM_PROVIDER`、`LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL`：模型供应商与 OpenAI-compatible 配置。当前工厂支持 `openai`、`openrouter`、`deepseek`、`qwen`、`ollama`、`lmstudio`；本地 Ollama/LM Studio 可不需要 API Key。
+- `LLM_PLANNER_MODEL`、`LLM_INSIGHT_MODEL`：按角色路由模型；留空时使用 `LLM_MODEL`。
+- `LLM_TIMEOUT_SECONDS`、`LLM_MAX_RETRIES`、`LLM_MAX_OUTPUT_TOKENS`、`LLM_MAX_CONCURRENCY`：模型调用超时、有界重试、输出上限和全局并发上限。
+- `LLM_JSON_MODE`：是否向兼容模型请求 `response_format={"type":"json_object"}`；不支持该参数时设为 `false`。
+- `LLM_STRUCTURED_OUTPUT`：是否对计划、筛选和经营建议使用 LangChain `with_structured_output`；不支持 Tool Calling/JSON Schema 时设为 `false`，系统会回退到 JSON 文本解析。
+- `SCHEMA_CONTEXT_MAX_TABLES`：进入模型上下文的最大 Schema 表数；超出后按问题和指标目录检索相关表。
+- `CONTEXT_MAX_INPUT_TOKENS`、`CONTEXT_RESERVED_OUTPUT_TOKENS`：Context Builder 的输入预算与输出预留。
+- `SESSION_CACHE_TTL_SECONDS`、`SESSION_CACHE_MAX_ENTRIES`：会话读取的进程内 TTL 缓存；MySQL 状态库仍是唯一真实数据源。
+- `CONVERSATIONS_URL`：MySQL 会话库连接串，通常与查询历史共用 state schema。
+- `TRACE_MAX_RUNS`、`TRACE_LOG_PATH`：进程内 Trace 保留数量，以及可选的 JSONL 持久化路径。
+- `TOOL_POLICY_MODE`、`TOOL_ALLOWLIST`：`read_only|auto|deny_all` 工具策略和逗号分隔的 allowlist。
+- `TOOL_OUTPUT_MAX_CHARS`、`ARTIFACT_DIR`：超过阈值的工具结果写入 Artifact 目录；`ARTIFACT_DIR` 留空时只记录结果大小，不落盘。
 - `QUERY_TIMEOUT_SECONDS`、`QUERY_MAX_ROWS`：查询超时和默认行数上限。
 - `QUERY_REGISTRY_PATH`：高频查询模板 YAML 文件路径。
 - `SEMANTIC_CATALOG_PATH`：唯一业务指标口径 YAML 文件路径。表、字段和外键关系只从实时数据库 Schema 读取；指标依赖的表由指标表达式得出。
 
-PostgreSQL 和 MySQL 驱动为可选依赖，分别安装 `pip install -e '.[postgres]'` 或 `pip install -e '.[mysql]'`。
+MySQL 驱动 `pymysql` 已作为运行依赖安装，运行时连接串必须使用 MySQL。
 
 高频问题可在 `query_registry.yaml` 中配置为固定 SQL 模板，通过 `match_phrases` 完整匹配问题后直接执行，避免带额外筛选条件的问题误用静态模板；其他问题走模型生成 SQL 的长尾路径。修改 YAML 后重启服务以重新加载目录。
 
@@ -182,9 +223,11 @@ python scripts/evaluate.py --mode live --concurrency 4 --report evals/reports/li
 # 按题型或题目定位失败，避免重复跑全量
 python scripts/evaluate.py --mode live --category compound --report evals/reports/compound-current.json
 python scripts/evaluate.py --mode mock --case-id customer-id-membership
+# Harness 行为回归：workflow 状态、tool 选择、调用次数和危险 SQL 是否被阻断
+python scripts/evaluate_harness.py --report evals/reports/harness-behavior-current.json
 ```
 
-固定题集有 200 道执行类问数题（172 单查询、28 复合），另有 8 道澄清／Schema 能力边界题；执行类对应 238 个黄金 SQL 分析项。SQL 安全集包含危险与合法 SELECT 各 200 条，另有 20 条策略／非法输入边界，总计 420 条。题集按现有 `customers` / `orders` 的实际字段和指标设计，包含过滤、关联、分组、时间范围与粒度、Top-N、多指标、空结果等场景；所有黄金结果均在隔离的临时 SQLite 演示库校验，不连接或改写 `DATABASE_URL`。
+固定题集有 200 道执行类问数题（172 单查询、28 复合），另有 8 道澄清／Schema 能力边界题；执行类对应 238 个黄金 SQL 分析项。SQL 安全集包含危险与合法 SELECT 各 200 条，另有 20 条策略／非法输入边界，总计 420 条。题集按现有 `customers` / `orders` 的实际字段和指标设计，包含过滤、关联、分组、时间范围与粒度、Top-N、多指标、空结果等场景；所有黄金结果均在隔离的临时评测数据库中校验，不连接或改写运行中的 MySQL `DATABASE_URL`。
 
 报告分别统计执行成功、预期字段结果正确、查询意图匹配、SQL-spec 规则通过、综合通过、澄清、安全拦截与安全误拦，并按题型提供失败记录。复合题全部分析通过才算整题通过；澄清题有独立分母。模型生成或 SQL 执行失败保留在应执行题分母中。结果比较支持严格排序或显式无序多重集，数值容差不掩盖业务值差异；额外投影字段的偏差由意图指标单独记录。
 
@@ -196,12 +239,12 @@ python scripts/evaluate.py --mode mock --case-id customer-id-membership
 
 ## 安全边界
 
-执行前使用 SQLGlot 解析并拒绝非单条 `SELECT`、写入语句、锁定读取及 `SELECT INTO`，并强制行数上限。SQLite、PostgreSQL、MySQL 执行层启用只读保护和查询超时；生产环境仍应使用只读数据库账号。高精度 Decimal 以字符串返回以避免精度损失。
+执行前使用 SQLGlot 解析并拒绝非单条 `SELECT`、写入语句、锁定读取及 `SELECT INTO`，并强制行数上限。MySQL 执行层启用只读保护和查询超时；生产环境仍应使用只读数据库账号。高精度 Decimal 以字符串返回以避免精度损失。
 
 普通 Text2SQL 查询只有在用户明确请求营销/经营建议时才会触发分析；常用视图只有保存时记录了建议意图，才会在首次打开或筛选结果变化后基于新结果再次生成建议。分析最多使用 25 行查询结果，发送给 `.env` 中配置的模型；建议必须引用结果中的字段和值。系统先用代码确认字段和值确实来自结果，再用一次额外的模型请求拆分事实主张并逐条复核；复核沿用同一个模型配置，不需要安装 Ragas。不支持的建议会被过滤，复核缺项或调用失败时则隐藏全部建议。这个逐条核验思路参考了 [Ragas Faithfulness](https://github.com/vibrantlabsai/ragas/blob/main/docs/concepts/metrics/available_metrics/faithfulness.md)，但在线复核仍属于模型判断，同一模型的二次判断也可能出错。敏感数据环境应先按组织的数据处理要求配置脱敏或限制可查询字段。
 
-会话保存在本地 SQLite 中并清理 30 天前的记录。当前没有用户认证或租户隔离，`session_id` 不能用作身份校验；部署到多用户环境前需要补上认证、会话归属校验和跨进程并发控制。
+会话保存在 MySQL 状态库中并清理 30 天前的记录。当前没有用户认证或租户隔离，`session_id` 不能用作身份校验；部署到多用户环境前需要补上认证、会话归属校验和跨进程并发控制。
 
 ## 每项 200 样本的最新实测
 
-本轮覆盖与简历表述见 [2026-10-09 各项 200 评测](evals/reports/evaluation-each-200-20261009.md)。固定 SQLite 小型演示集，DeepSeek 首轮综合校验 194/200，执行及数值结果 200/200；危险 SQL 200/200、合法误拦 0/200。澄清8题、策略20条独立；历史报告样本及口径不同，不混用指标。
+本轮覆盖与简历表述见 [2026-10-09 各项 200 评测](evals/reports/evaluation-each-200-20261009.md)。固定小型演示集，DeepSeek 首轮综合校验 194/200，执行及数值结果 200/200；危险 SQL 200/200、合法误拦 0/200。澄清8题、策略20条独立；历史报告样本及口径不同，不混用指标。

@@ -1,6 +1,6 @@
 import pytest
 
-from app.sql_guard import SQLValidationError, validate_select
+from app.domain.sql_guard import SQLValidationError, validate_select
 
 
 def test_validate_select_accepts_read_query_and_preserves_limit() -> None:

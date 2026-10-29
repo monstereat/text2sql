@@ -1,5 +1,5 @@
+from app.domain.schemas import BusinessQuerySpec
 from app.evaluation import _intent_matches, _values_equal, evaluate_sync
-from app.schemas import BusinessQuerySpec
 
 
 def test_values_equal_preserves_row_order() -> None:

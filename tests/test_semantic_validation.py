@@ -1,12 +1,12 @@
-from app.database import get_schema
-from app.query_registry import get_catalog
-from app.schemas import BusinessQuerySpec, QueryFilter, QuerySort, QueryTimeRange
-from app.semantic_layer import get_semantic_catalog
-from app.semantic_validation import (
+from app.domain.query_registry import get_catalog
+from app.domain.schemas import BusinessQuerySpec, QueryFilter, QuerySort, QueryTimeRange
+from app.domain.semantic_layer import get_semantic_catalog
+from app.domain.semantic_validation import (
     infer_time_range_field,
     validate_result_shape,
     validate_sql_semantics,
 )
+from app.infrastructure.database import get_schema
 
 
 def _catalog() -> dict:

@@ -71,11 +71,11 @@
         "columns": [
           {
             "name": "city",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           },
           {
             "name": "created_at",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           },
           {
             "name": "id",
@@ -83,7 +83,7 @@
           },
           {
             "name": "name",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           }
         ]
       },
@@ -92,11 +92,11 @@
         "columns": [
           {
             "name": "amount",
-            "type": "REAL"
+            "type": "DOUBLE"
           },
           {
             "name": "created_at",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           },
           {
             "name": "customer_id",
@@ -108,7 +108,7 @@
           },
           {
             "name": "status",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           }
         ]
       }
@@ -161,11 +161,11 @@
         "columns": [
           {
             "name": "amount",
-            "type": "REAL"
+            "type": "DOUBLE"
           },
           {
             "name": "created_at",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           },
           {
             "name": "customer_id",
@@ -177,7 +177,7 @@
           },
           {
             "name": "status",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           }
         ]
       }
@@ -269,11 +269,11 @@
         "columns": [
           {
             "name": "amount",
-            "type": "REAL"
+            "type": "DOUBLE"
           },
           {
             "name": "created_at",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           },
           {
             "name": "customer_id",
@@ -285,7 +285,7 @@
           },
           {
             "name": "status",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           }
         ]
       }
@@ -377,11 +377,11 @@
         "columns": [
           {
             "name": "amount",
-            "type": "REAL"
+            "type": "DOUBLE"
           },
           {
             "name": "created_at",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           },
           {
             "name": "customer_id",
@@ -393,7 +393,7 @@
           },
           {
             "name": "status",
-            "type": "TEXT"
+            "type": "TEXT COLLATE UTF8MB4_UNICODE_CI"
           }
         ]
       }

@@ -13,14 +13,20 @@
 - 查询工作台的左侧导航包含“新建查询”“常用数据”“试试这样问”和“最近查询”；保存的常用数据作为可点击菜单项直接打开对应视图，不在主查询区重复展示。窄屏下侧栏应继续展示常用数据菜单，允许横向浏览。
 - 选中常用数据视图后，顶部自然语言输入只对当前视图做筛选；解释结果必须限定在该视图 DSL 已配置的输出字段、字段类型与操作符中，并使用绑定参数执行。未选中视图时，输入框保持普通 Text2SQL 查询语义。
 - 常用视图选中后，页面的提示和筛选表单字段说明应以服务端返回的 DSL 为准，列出实际可筛字段，不展示该视图未配置的字段示例。
-- 暂不实现用户登录/RBAC、Metrics/Logs/Trace、根因诊断或 SQL 执行计划调优。
+- 暂不实现用户登录/RBAC、外部 Metrics/Trace 后端、根因诊断或 SQL 执行计划调优；当前仅有进程内 metadata-only Trace。
 
 ## 目录约定
 
-- `app/`：应用代码；按 API、配置、数据库、Text2SQL、安全、历史记录和分析建议拆分。
+- `app/api/`：FastAPI 应用工厂、中间件和 HTTP 路由；`app/main.py` 仅保留 `app.main:app` 兼容入口。
+- `app/domain/`：业务模型、SQL 安全、语义校验、指标目录、页面 DSL、Prompt 元信息和结果分析。
+- `app/infrastructure/`：MySQL、查询执行、历史、会话、保存视图、Schema 刷新和 Excel 等 I/O 适配器。
+- `app/workflows/`：Text2SQL Planner 和经营建议等领域工作流。
+- `app/tools/`：应用自有的只读 SQL 工具及工具注册。
+- `app/harness/`：只放通用运行空间能力：Context Builder、Model Gateway、Tool Runtime、Workflow 状态机、Trace 和通用存储工具。Harness 不得导入 `app.domain`、`app.infrastructure`、`app.workflows` 或 `app.tools`；模型调用必须走 `app.harness.model_gateway`，SQL 执行必须走 `app.tools` 暴露的 allowlisted 工具。
+- 旧的 `app/schemas.py`、`app/text2sql.py`、`app/database.py` 等路径只保留兼容 alias；新代码必须使用分层后的 canonical 路径。
 - `app/static/`：由 FastAPI 提供的单页前端，使用原生 HTML、CSS 和 JavaScript。
 - 查询结果始终保留表格；用户明确要求折线图、柱状图或饼图时，按可用结果覆盖自动图表类型。Text2SQL 应依据实时数据库 Schema 读取用户要求的创建/更新时间字段；日期 DSL 类型识别需兼容字符串、Python `date` 和 `datetime` 值，不虚构数据库不存在的时间列。
-- `scripts/`：本地演示数据库初始化和评测命令。
+- `scripts/`：Schema 刷新、Mock/Live 评测和 Harness 行为评测命令。
 - `evals/`：固定自然语言查询集、SQL 安全用例集和分析意图回归集。
 - `data/`：本地运行数据，禁止提交数据库文件。
 - `tests/`：自动化验证。
@@ -29,8 +35,17 @@
 ## 开发约定
 
 - Python 3.11+，使用 `pyproject.toml` 管理依赖与工具配置。
-- 数据库连接串和模型凭据仅从环境变量读取；不提交 `.env` 或真实凭据。
+- 数据库连接串和模型凭据仅从环境变量读取；不提交 `.env` 或真实凭据。MySQL 业务库应用账号只授予 SELECT；查询历史和会话状态使用独立 state schema 的最小 DML 权限。
 - 所有 SQL 必须经过 SQLGlot AST 校验；除语句类型外，还需检查嵌套函数中的扩展加载与文件写入等副作用；查询连接必须只读，且限制执行时间和返回行数。
+- 业务模块不得直接调用 `httpx` 请求模型；统一使用 LangChain Model Gateway，以便记录 provider、model role、prompt 版本、usage、延迟和错误类别。
+- 结构化模型输出优先使用 `with_structured_output(PydanticSchema)`；不支持时回退 JSON 文本，但仍必须经过 Pydantic 与业务校验。Prompt 版本必须登记在 `app/harness/prompts.py`。
+- 模型供应商差异只能存在于 Model Gateway 工厂；领域模块不得按 OpenAI/DeepSeek/Ollama 分支写业务逻辑。
+- 模型输出只能作为提案：不向模型暴露数据库 Engine、API Key 或未注册工具；Tool Runtime 的输入必须用 Pydantic Schema 校验，工具风险等级默认只允许只读。
+- 工具生命周期、策略模式、allowlist 和审批要求必须走 Tool Runtime；超过阈值的工具结果可写 Artifact，Trace 只保存大小和引用，不默认保存完整结果。
+- Context 中只有应用系统策略可以使用 system role；Schema、目录、会话历史、查询结果和外部文档必须带来源/信任标记，并按 Token 预算裁剪。
+- 新增模型、工具或工作流步骤时记录 metadata-only Trace；不得默认记录完整 Prompt、密钥、结果行或敏感字段。
+- 会话缓存是 read-through 缓存，MySQL 状态库才是真源；任何会话写入必须使对应缓存失效。
+- 大 Schema 场景优先使用 `app/harness/retrieval.py` 的确定性相关表选择；不能把全部超大 Schema 直接塞进模型上下文。
 - 新增、修改功能后同步更新 `ROADMAP.md`，并运行本文件列出的验证命令。
 - 不做与需求无关的重构、格式化或功能扩展。
 - 针对 Live 失败进行改进时保持题集、黄金结果与统计分母固定；只能补充通用格式契约、Schema Linking 和语义等价校验，不把黄金答案写入提示词，不通过多轮挑选最高结果宣称提升。
@@ -38,6 +53,9 @@
 - SQL 安全用例区分危险行为、接口策略／非法输入边界和合法查询；每条记录测试目的，拒绝合法但不受支持的语法不等同攻击拦截。合法用例须在临时库验证原 SQL 与加 LIMIT 后 SQL 的结果一致，并检查行数限制。
 - 评测报告记录模式、题集指纹、样本数、模型及生成时间，按题型报告执行、结果、意图与安全指标。Mock 只验证回归管线；Live 仅代表指定模型在固定演示库上的首轮表现，未执行修复时不能称为完整 API 链路结果。不得将新增题集数量当作业务需求数量。
 - 评测数据库必须隔离临时创建，沿用现有演示 Schema 和 fixture；不得改写业务数据库、运行数据、模型密钥或既有历史评测报告。 API 回归测试的查询／会话历史也必须通过测试 fixture 隔离，不能复用开发者本地历史库。
+- 应用运行时只允许 MySQL：业务库只读、状态库独立 schema；运行时配置只接受 MySQL 连接串。SQLite 仅允许出现在隔离测试/离线评测夹具中。MySQL 操作见 `docs/MYSQL_OPERATIONS.md`。
+- 架构调整需同步 `docs/ARCHITECTURE.md` 和 `docs/REFACTOR_AUDIT.md`；当前不做自由 ReAct 多工具循环、多 Agent、MCP 或持久化队列，除非有明确需求和失败注入/评测证据。
+- 行为回归使用 `python scripts/evaluate_harness.py`，验证 workflow 状态、tool 选择/次数和危险 SQL 阻断；它不替代模型 SQL 准确率评测。
 
 ## 本地运行与验证
 
@@ -45,11 +63,11 @@
 python -m venv .venv
 source .venv/bin/activate
 pip install -e '.[dev]'
-python scripts/init_demo_db.py
 uvicorn app.main:app --reload
 pytest
 ruff check .
 python scripts/evaluate.py --mode mock
+python scripts/evaluate_harness.py
 ```
 
 默认服务地址为 `http://127.0.0.1:8000`，API 文档为 `/docs`。

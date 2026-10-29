@@ -6,9 +6,9 @@ import sys
 import pytest
 
 from app import evaluation
+from app.domain.schemas import BusinessQuerySpec
 from app.evaluation import _filter_key, _intent_matches, _result_matches_expected, evaluate_sync
-from app.schemas import BusinessQuerySpec
-from app.text2sql import PlannedQuery, QueryPlan, Text2SQLError
+from app.workflows.text2sql import PlannedQuery, QueryPlan, Text2SQLError
 
 
 def query_case(case_id="count"):

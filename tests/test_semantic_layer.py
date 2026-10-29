@@ -1,4 +1,4 @@
-from app.semantic_layer import get_semantic_catalog
+from app.domain.semantic_layer import get_semantic_catalog
 
 
 def test_metric_catalog_contains_only_business_metric_definitions() -> None:

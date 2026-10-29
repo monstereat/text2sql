@@ -5,7 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import insights
+from app.harness.contracts import ModelCallResult
+from app.workflows import insights
 
 CASES_PATH = Path(__file__).resolve().parents[1] / "evals" / "insight_intent_cases.jsonl"
 
@@ -29,48 +30,59 @@ def test_business_insight_request_survives_clarification_turn() -> None:
     assert not insights.conversation_requests_business_insights("最近一个月", [])
 
 
-class _FakeResponse:
+class _FakeModelResult:
     def __init__(self, content: str) -> None:
         self.content = content
 
-    def raise_for_status(self) -> None:
-        return None
 
-    def json(self) -> dict:
-        return {"choices": [{"message": {"content": self.content}}]}
+def _fake_model_gateway(responses: list[_FakeModelResult], requests: list[dict] | None = None):
+    """让生成建议和二次复核分别拿到预设 LangChain 网关响应。"""
 
-
-def _fake_async_client(responses: list[_FakeResponse], requests: list[dict] | None = None):
-    """让生成建议和二次复核分别拿到预设响应。"""
-
-    class FakeAsyncClient:
-        def __init__(self, **_kwargs) -> None:
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_args) -> None:
-            return None
-
-        async def post(self, *_args, **kwargs):
+    class FakeGateway:
+        async def ainvoke_text(self, messages, *, prompt_version, operation, extra_metadata=None):
             if requests is not None:
-                requests.append(kwargs)
-            return responses.pop(0)
+                requests.append(
+                    {
+                        "messages": messages,
+                        "prompt_version": prompt_version,
+                        "operation": operation,
+                    }
+                )
+            response = responses.pop(0)
+            return ModelCallResult(
+                content=response.content,
+                model="test-model",
+                prompt_version=prompt_version,
+                latency_ms=1,
+            )
 
-    return FakeAsyncClient
+    return FakeGateway()
 
 
-def _json_response(payload: dict) -> _FakeResponse:
-    return _FakeResponse(json.dumps(payload, ensure_ascii=False))
+def _json_response(payload: dict) -> _FakeModelResult:
+    return _FakeModelResult(json.dumps(payload, ensure_ascii=False))
+
+
+def _install_fake_gateway(monkeypatch, responses, requests=None) -> None:
+    """Install one stable fake gateway for the whole domain call."""
+
+    gateway = _fake_model_gateway(responses, requests)
+    monkeypatch.setattr(insights, "get_model_gateway", lambda: gateway)
+
+
+def _payload_from_messages(messages) -> dict:
+    """Extract the structured payload from the wrapped LangChain human message."""
+
+    content = messages[-1].content
+    start = content.index(">\n", content.index("<data_source")) + 2
+    end = content.rindex("\n</data_source>")
+    return json.loads(content[start:end])
 
 
 def test_generate_business_insights_keeps_result_grounded(monkeypatch) -> None:
     requests = []
-    monkeypatch.setattr(
-        insights.httpx,
-        "AsyncClient",
-        _fake_async_client(
+    _install_fake_gateway(
+        monkeypatch,
             [
                 _json_response(
                     {
@@ -118,7 +130,6 @@ def test_generate_business_insights_keeps_result_grounded(monkeypatch) -> None:
                 ),
             ],
             requests,
-        ),
     )
     monkeypatch.setattr(
         insights,
@@ -144,7 +155,7 @@ def test_generate_business_insights_keeps_result_grounded(monkeypatch) -> None:
 
     assert result.status == "available"
     assert result.recommendations[0].evidence[1].value == 325.5
-    review_payload = json.loads(requests[1]["json"]["messages"][1]["content"])
+    review_payload = _payload_from_messages(requests[1]["messages"])
     assert [item["evidence"][0]["evidence_id"] for item in review_payload["recommendations_to_review"]] == [
         "recommendation_1_evidence_1"
     ]
@@ -152,19 +163,10 @@ def test_generate_business_insights_keeps_result_grounded(monkeypatch) -> None:
 
 
 def test_generate_business_insights_rejects_unmatched_evidence(monkeypatch) -> None:
-    class FakeAsyncClient:
-        def __init__(self, **_kwargs) -> None:
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_args) -> None:
-            return None
-
-        async def post(self, *_args, **_kwargs):
-            return _FakeResponse(
-                json.dumps(
+    _install_fake_gateway(
+        monkeypatch,
+            [
+                _json_response(
                     {
                         "status": "available",
                         "summary": "结果支持建议。",
@@ -186,9 +188,8 @@ def test_generate_business_insights_rejects_unmatched_evidence(monkeypatch) -> N
                         "data_gaps": [],
                     }
                 )
-            )
-
-    monkeypatch.setattr(insights.httpx, "AsyncClient", FakeAsyncClient)
+            ]
+    )
     monkeypatch.setattr(
         insights,
         "get_settings",
@@ -214,7 +215,6 @@ def test_generate_business_insights_rejects_unmatched_evidence(monkeypatch) -> N
     assert result.status == "insufficient_data"
     assert result.recommendations == []
 
-
 def test_second_review_drops_only_recommendation_with_unsupported_claim(monkeypatch) -> None:
     recommendation = {
         "title": "继续观察本次营收",
@@ -230,10 +230,8 @@ def test_second_review_drops_only_recommendation_with_unsupported_claim(monkeypa
         "metric_to_track": "广告回报率",
         "caveat": "需要持续观察。",
     }
-    monkeypatch.setattr(
-        insights.httpx,
-        "AsyncClient",
-        _fake_async_client(
+    _install_fake_gateway(
+        monkeypatch,
             [
                 _json_response(
                     {
@@ -274,7 +272,6 @@ def test_second_review_drops_only_recommendation_with_unsupported_claim(monkeypa
                     }
                 ),
             ]
-        ),
     )
     monkeypatch.setattr(
         insights,
@@ -309,10 +306,8 @@ def test_second_review_fails_closed_when_an_evidence_item_is_missing(monkeypatch
         "metric_to_track": "城市营收",
         "caveat": "样本有限。",
     }
-    monkeypatch.setattr(
-        insights.httpx,
-        "AsyncClient",
-        _fake_async_client(
+    _install_fake_gateway(
+        monkeypatch,
             [
                 _json_response(
                     {"status": "available", "summary": "查询完成。", "recommendations": [recommendation], "data_gaps": []}
@@ -334,7 +329,6 @@ def test_second_review_fails_closed_when_an_evidence_item_is_missing(monkeypatch
                     }
                 ),
             ]
-        ),
     )
     monkeypatch.setattr(
         insights,
@@ -360,10 +354,8 @@ def test_second_review_fails_closed_when_an_evidence_item_is_missing(monkeypatch
 
 def test_multi_analysis_recommendation_must_name_its_source(monkeypatch) -> None:
     requests = []
-    monkeypatch.setattr(
-        insights.httpx,
-        "AsyncClient",
-        _fake_async_client(
+    _install_fake_gateway(
+        monkeypatch,
             [
                 _json_response(
                     {
@@ -406,7 +398,6 @@ def test_multi_analysis_recommendation_must_name_its_source(monkeypatch) -> None
                 ),
             ],
             requests,
-        ),
     )
     monkeypatch.setattr(insights, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://llm.example/v1", llm_model="test-model"
@@ -423,17 +414,17 @@ def test_multi_analysis_recommendation_must_name_its_source(monkeypatch) -> None
 
     assert result.status == "available"
     assert result.recommendations[0].evidence[0].analysis == "城市营收"
-    generation_input = json.loads(requests[0]["json"]["messages"][1]["content"])
-    review_input = json.loads(requests[1]["json"]["messages"][1]["content"])
+    generation_input = _payload_from_messages(requests[0]["messages"])
+    review_input = _payload_from_messages(requests[1]["messages"])
     assert [item["analysis"] for item in generation_input["analysis_results"]] == ["订单数", "城市营收"]
     assert [item["analysis"] for item in review_input["result_sources"]] == ["订单数", "城市营收"]
 
 
 def test_generate_business_insights_skips_model_for_empty_results(monkeypatch) -> None:
-    def unexpected_client(**_kwargs):
+    def unexpected_gateway():
         raise AssertionError("empty results must not call the model")
 
-    monkeypatch.setattr(insights.httpx, "AsyncClient", unexpected_client)
+    monkeypatch.setattr(insights, "get_model_gateway", unexpected_gateway)
     monkeypatch.setattr(
         insights,
         "get_settings",

@@ -1,4 +1,4 @@
-from app.result_analysis import analyze_result, apply_chart_preference
+from app.domain.result_analysis import analyze_result, apply_chart_preference
 
 
 def test_analyze_empty_result() -> None:
