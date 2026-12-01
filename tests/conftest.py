@@ -3,7 +3,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import conversations, history
+from app.infrastructure import conversations, history
 
 
 @pytest.fixture(autouse=True)

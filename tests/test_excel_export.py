@@ -5,11 +5,12 @@ from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 
-from app import main
+from app.api.main import app
+from app.api.routes.saved_view_query import column_kinds
 
 
 def test_excel_export_returns_multisheet_xlsx_with_safe_string_cells():
-    client = TestClient(main.app)
+    client = TestClient(app)
     response = client.post("/api/v1/export/xlsx", json={
         "sheets": [
             {
@@ -54,8 +55,8 @@ def test_excel_export_returns_multisheet_xlsx_with_safe_string_cells():
 
 
 def test_column_kind_detection_recognizes_timestamp_values_and_empty_timestamp_columns():
-    assert main._column_kinds(
+    assert column_kinds(
         ["created_at", "updated_at"],
         [{"created_at": datetime(2026, 9, 1, tzinfo=UTC), "updated_at": date(2026, 9, 2)}],
     ) == {"created_at": "date", "updated_at": "date"}
-    assert main._column_kinds(["updated_at"], []) == {"updated_at": "date"}
+    assert column_kinds(["updated_at"], []) == {"updated_at": "date"}

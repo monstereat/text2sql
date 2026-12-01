@@ -13,7 +13,7 @@
 |---|---|---|---|
 | 上下文工程七类上下文 | 已有 ContextBuilder、信任级别、优先级、Token 预算 | 增加 `ContextKind`、protected、历史摘要、预算利用率 | P1：上下文冲突检测 |
 | Harness Engineering | 有确定性 Workflow、Tool Runtime、Trace | 增加显式工具状态和工具定义 API | P1：持久化 Run/Event |
-| Agent 后端四模块 | LLM、Tool、Context、Workflow 已分层 | 继续减少 `main.py` 编排职责 | P1：编排服务拆分 |
+| Agent 后端四模块 | LLM、Tool、Context、Workflow 已分层 | 已将 HTTP 路由、语义校验、Text2SQL 工作流和评测器按职责拆分，保持既有架构边界 | 已进入本轮重构 |
 | LLM 模块 | LangChain ChatOpenAI Gateway、超时、重试、usage、错误分类 | 增加供应商工厂、角色路由、JSON mode、Pydantic structured output | P1：成本估算与模型降级 |
 | 工具管理 | allowlist、Pydantic 参数、只读 SQL 工具 | 增加工具生命周期、版本/分类/审批/并发元数据、结果大小与可选 Artifact | P1：Artifact 回查工具 |
 | 工具权限 | 只读工具自动执行，高风险工具拒绝 | 增加 `read_only/auto/deny_all` 模式、allowlist 和审批请求状态 | P2：可视化审批面板、会话级批准 |
@@ -241,9 +241,9 @@
 | 运行控制面 API | `/api/v1/runtime`、`/api/v1/tools`、`/api/v1/traces` |
 | Harness 行为评测 | `scripts/evaluate_harness.py` + `evals/harness_cases.jsonl` 验证 workflow/tool/安全行为 |
 | 数据拆分 | 问数题按 SHA256(id) 稳定拆为 development/holdout 并分别报告 |
-| 分层目录 | `api/domain/infrastructure/workflows/tools/harness`；旧路径保留兼容 alias；Harness 边界由自动测试约束 |
+| 分层目录 | `api/domain/infrastructure/workflows/tools/harness/evaluation`；各功能使用正式模块路径，已移除旧兼容 alias；Harness 边界由自动测试约束 |
 
-新增文件：`app/harness/storage/artifacts.py`、`app/harness/storage/cache.py`、`app/domain/prompts.py`、`app/domain/schema_retrieval.py`、`scripts/evaluate_harness.py`、`evals/harness_cases.jsonl`。修改重点：`app/harness/model_gateway/gateway.py`、`app/harness/context/builder.py`、`app/harness/tool_runtime/runtime.py`、`app/harness/observability/tracer.py`、`app/infrastructure/conversations.py`、`app/workflows/text2sql.py`、`app/workflows/insights.py`、`app/api/main.py`、`app/evaluation.py`。
+新增文件：`app/harness/storage/artifacts.py`、`app/harness/storage/cache.py`、`app/domain/prompts.py`、`app/domain/schema_retrieval.py`、`scripts/evaluate_harness.py`、`evals/harness_cases.jsonl`。修改重点：`app/harness/model_gateway/gateway.py`、`app/harness/context/builder.py`、`app/harness/tool_runtime/runtime.py`、`app/harness/observability/tracer.py`、`app/infrastructure/conversations.py`、`app/workflows/text2sql/`、`app/workflows/insights.py`、`app/api/main.py`、`app/evaluation/`。
 
 ## 5. 下一阶段建议
 
@@ -277,3 +277,10 @@
 - 为通用性引入 MCP Server。
 
 这些能力只有在真实需求、失败注入和评估证据同时出现时再引入。
+
+
+## 6. 代码模块化整理（2026-10-30）
+
+本轮只整理目录与函数职责，不改变现有业务分层、API 路径、请求/响应契约或数据库结构。FastAPI 入口 `app/api/main.py` 只负责应用生命周期、Trace 中间件和路由注册；HTTP 处理按查询、常用视图和元数据资源归档。语义校验拆分为 AST 辅助、筛选、排序/关联及公共校验模块；Text2SQL 拆分为契约、上下文、计划生成和标签筛选；离线评测拆分为 fixture、比较、执行、报告和入口编排。因项目尚未上线，移除旧顶层 import alias，所有生产代码、脚本和测试改用 canonical 模块。
+
+验证结果：866 项 pytest 通过；Ruff、Python 编译、`git diff --check`、Wheel 构建、208 题 Mock 和 3 项 Harness 行为评测通过。具体评测边界及安全分母已记录于 `ROADMAP.md`。

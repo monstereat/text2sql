@@ -1,3 +1,6 @@
+from sqlalchemy import create_engine
+
+from app.demo_data import seed_demo_data
 from app.domain.query_registry import get_catalog
 from app.domain.schemas import BusinessQuerySpec, QueryFilter, QuerySort, QueryTimeRange
 from app.domain.semantic_layer import get_semantic_catalog
@@ -6,15 +9,23 @@ from app.domain.semantic_validation import (
     validate_result_shape,
     validate_sql_semantics,
 )
-from app.infrastructure.database import get_schema
+from app.evaluation.fixture import _schema_for
 
 
 def _catalog() -> dict:
     return {**get_catalog(), **get_semantic_catalog()}
 
 
+def _demo_schema():
+    engine = create_engine("sqlite://")
+    seed_demo_data(engine)
+    schema = _schema_for(engine)
+    engine.dispose()
+    return schema
+
+
 def _checks(sql: str, spec: BusinessQuerySpec):
-    return validate_sql_semantics(sql, spec, "sqlite", get_schema(), _catalog())
+    return validate_sql_semantics(sql, spec, "sqlite", _demo_schema(), _catalog())
 
 
 def test_semantic_validation_accepts_catalog_metric_and_required_filter() -> None:

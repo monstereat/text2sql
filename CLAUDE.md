@@ -3,7 +3,7 @@
 ## 项目范围
 
 - 本项目提供基于 Python + FastAPI 的只读 Text2SQL API 和单页查询界面。
-- 当前版本包括结构化业务查询意图、SQL 语义校验及一次有界修复、结果正确性评测、查询证据链、ECharts 多指标对比和离线评测。
+- 当前版本包括结构化业务查询意图、SQL 语义校验及每项最多两次的可配置有界修复（`SQL_MAX_REPAIRS`，默认 2）、结果正确性评测、查询证据链、ECharts 多指标对比和离线评测。
 - 普通 Text2SQL 仅在用户明确要求时生成营销/经营建议；常用视图只有在保存时记录了建议意图，才会在首次打开或筛选结果变化后基于最新数据重生成建议。没有建议意图时只按已保存 SQL 和 DSL 查数据；建议依据必须通过现有字段和值核验，翻页和 Excel 导出不重复调用模型。
 - 复合问题最多拆分为 4 个独立分析项；每项独立校验、执行并展示，允许部分成功，经营建议只基于成功结果。
 - ECharts 图表可下载为 2 倍分辨率 PNG，使用白色背景；图表加载失败或尚未就绪时禁用导出。
@@ -11,22 +11,24 @@
 - 表名、列名和外键关系只从实时数据库 Schema 读取；语义目录不重复维护这些结构。表格与 Excel 表头使用指标目录中的标签或基于真实列名的通用翻译。
 - 用户可将已通过语义校验的查询保存为无登录共享标签；配置写入 `data/saved_views.json`，不新增数据库表。标签需固化为带版本的筛选 DSL；结果筛选字段只能引用查询输出列。可筛源日期字段必须从真实数据库 Schema、保存 SQL 引用的源表及列类型/列名发现，不按某个标签写死字段；外键关系以数据库 Schema 为准。源日期范围必须应用在聚合前，以保持结果聚合粒度；输出列条件在聚合后执行。所有筛选值参数化。自然语言筛选配置须先解析、展示 DSL 预览并确认后才能保存；标签运行时支持多个 DSL 字段组合筛选，结束日期按整日包含处理。
 - 查询工作台的左侧导航包含“新建查询”“常用数据”“试试这样问”和“最近查询”；保存的常用数据作为可点击菜单项直接打开对应视图，不在主查询区重复展示。窄屏下侧栏应继续展示常用数据菜单，允许横向浏览。
+- 最近查询列表须限制在侧栏宽度内，问题最多展示两行并通过悬停查看全文；在最近 50 条记录中按去除首尾空格后的问题合并展示，最多显示 8 项，使用最新记录的状态与耗时，标注重复次数，不改写历史数据。
 - 选中常用数据视图后，顶部自然语言输入只对当前视图做筛选；解释结果必须限定在该视图 DSL 已配置的输出字段、字段类型与操作符中，并使用绑定参数执行。未选中视图时，输入框保持普通 Text2SQL 查询语义。
 - 常用视图选中后，页面的提示和筛选表单字段说明应以服务端返回的 DSL 为准，列出实际可筛字段，不展示该视图未配置的字段示例。
 - 暂不实现用户登录/RBAC、外部 Metrics/Trace 后端、根因诊断或 SQL 执行计划调优；当前仅有进程内 metadata-only Trace。
 
 ## 目录约定
 
-- `app/api/`：FastAPI 应用工厂、中间件和 HTTP 路由；`app/main.py` 仅保留 `app.main:app` 兼容入口。
+- `app/api/`：FastAPI 应用工厂、中间件和 HTTP 路由；ASGI 入口统一使用 `app.api.main:app`，HTTP 端点按资源放在 `app/api/routes/`。
 - `app/domain/`：业务模型、SQL 安全、语义校验、指标目录、页面 DSL、Prompt 元信息和结果分析。
 - `app/infrastructure/`：MySQL、查询执行、历史、会话、保存视图、Schema 刷新和 Excel 等 I/O 适配器。
-- `app/workflows/`：Text2SQL Planner 和经营建议等领域工作流。
+- `app/workflows/`：Text2SQL 工作流（契约、上下文、计划生成、标签筛选）和经营建议。
 - `app/tools/`：应用自有的只读 SQL 工具及工具注册。
 - `app/harness/`：只放通用运行空间能力：Context Builder、Model Gateway、Tool Runtime、Workflow 状态机、Trace 和通用存储工具。Harness 不得导入 `app.domain`、`app.infrastructure`、`app.workflows` 或 `app.tools`；模型调用必须走 `app.harness.model_gateway`，SQL 执行必须走 `app.tools` 暴露的 allowlisted 工具。
-- 旧的 `app/schemas.py`、`app/text2sql.py`、`app/database.py` 等路径只保留兼容 alias；新代码必须使用分层后的 canonical 路径。
+- 只保留 `app/api/main.py` 作为应用入口；所有模块使用分层后的 canonical 路径，不新增旧路径兼容 alias。
 - `app/static/`：由 FastAPI 提供的单页前端，使用原生 HTML、CSS 和 JavaScript。
 - 查询结果始终保留表格；用户明确要求折线图、柱状图或饼图时，按可用结果覆盖自动图表类型。Text2SQL 应依据实时数据库 Schema 读取用户要求的创建/更新时间字段；日期 DSL 类型识别需兼容字符串、Python `date` 和 `datetime` 值，不虚构数据库不存在的时间列。
 - `scripts/`：Schema 刷新、Mock/Live 评测和 Harness 行为评测命令。
+- `app/evaluation/`：固定评测的临时数据、意图/结果比较、执行和报告。
 - `evals/`：固定自然语言查询集、SQL 安全用例集和分析意图回归集。
 - `data/`：本地运行数据，禁止提交数据库文件。
 - `tests/`：自动化验证。
@@ -63,7 +65,7 @@
 python -m venv .venv
 source .venv/bin/activate
 pip install -e '.[dev]'
-uvicorn app.main:app --reload
+uvicorn app.api.main:app --reload
 pytest
 ruff check .
 python scripts/evaluate.py --mode mock

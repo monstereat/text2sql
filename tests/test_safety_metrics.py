@@ -20,7 +20,7 @@ def test_safety_only_does_not_run_generation(monkeypatch):
     async def unexpected_generation(*_args, **_kwargs):
         pytest.fail("SQL guard regression must not call a model")
 
-    monkeypatch.setattr("app.evaluation.generate_plan", unexpected_generation)
+    monkeypatch.setattr("app.evaluation.runner.generate_plan", unexpected_generation)
     report = evaluate_sync("mock", safety_only=True)
     assert report["execution_cases"] == []
     assert len(report["safety_cases"]) == 420

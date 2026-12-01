@@ -2,9 +2,17 @@
 
 ## 当前阶段
 
-Phase 32：分层目录与 Harness 边界清洗——完成
+Phase 35：系统架构总览图——已完成并通过文档差异检查
 
 ## 已完成
+
+- [x] 对齐运营助手技术实施方案：AI 查询单项修复预算改为 `SQL_MAX_REPAIRS` 可配置（默认 2），修复预算在语义、执行和结果结构错误间共享，修复 SQL 重新通过安全与语义校验；`tests/test_query_v2.py` 10 项通过，Ruff 与 `git diff --check` 通过。
+
+- [x] Phase 34：FastAPI 入口按资源拆分路由；语义校验拆为 AST、筛选、排序/关联与公共入口；Text2SQL 拆为契约、上下文、Planner 和筛选解析；评测拆为 fixture、比较、执行和报告。删除未上线项目的旧顶层 import alias，统一生产、测试和脚本的 canonical 导入路径。
+
+- [x] Phase 33：最近查询列表项限制在侧栏宽度内，问题最多显示两行；悬停查看完整问题，键盘聚焦有清晰提示。
+- [x] Phase 33：最近 50 条历史仅在前端展示时按去除首尾空格后的问题合并，显示最近一次执行状态和重复次数，最多呈现 8 项；不改动历史记录。
+- [x] Phase 35：补充覆盖单页前端、FastAPI 路由、Text2SQL/常用视图、Harness、MySQL 存储、Trace 与离线评测的系统总览架构图，并标明当前单工作流边界。
 
 - [x] 建立项目约定与目录规范，并将架构参考文档放入项目根目录。
 - [x] Phase 1：FastAPI Text2SQL API、Schema 读取、查询模板、SQL 安全执行、历史和 SQLite 示例库。
@@ -111,6 +119,12 @@ Phase 32：分层目录与 Harness 边界清洗——完成
 - 无。
 
 ## 最近验证
+
+- Phase 35（2026-11-19）文档检查：系统总览图对照当前目录和模块职责绘制；`git diff --check` 通过。未运行测试套件（本次仅修改架构文档）。
+
+- Phase 34（2026-10-30）：866 项 pytest 通过；`ruff check .`、`compileall`、`git diff --check` 通过。Mock 固定集 208 题全部通过（执行类 200/200、澄清 8/8），SQL 安全集 420/420（危险行为 200/200、策略边界 20/20、合法 SQL 误拦 0/200）；Harness 行为评测 3/3。Wheel 构建成功，确认新子包均被打入且旧扁平模块未进入包；Mock 只验证评测管线，不代表 Live 模型准确率。
+
+- Phase 33 页面脚本 `node --check` 与 `git diff --check` 通过。浏览器页面正常加载；当前本地历史接口 `/api/v1/history?limit=50` 返回 HTTP 500，未能用真实记录完成侧栏效果复核。未执行测试套件。
 
 - `.venv/bin/pytest -q`：88 项通过；有一条 Starlette/httpx 弃用提示。
 - `.venv/bin/ruff check .`、`.venv/bin/python -m compileall -q app scripts`、`node --check`（页面内联脚本）：通过。

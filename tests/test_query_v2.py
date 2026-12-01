@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app import main
+from app.api.main import app
+from app.api.routes import query as main
 from app.domain.schemas import BusinessInsights, BusinessQuerySpec
 from app.workflows.text2sql import PlannedQuery, QueryPlan, Text2SQLError
 
@@ -33,7 +34,7 @@ def test_query_can_clarify_then_continue_same_session(monkeypatch, tmp_path) -> 
         return QueryPlan(action="execute", sql="SELECT SUM(amount) AS revenue FROM orders")
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
-    client = TestClient(main.app)
+    client = TestClient(app)
 
     first = client.post("/api/v1/query", json={"question": "营收是多少？"})
     session_id = first.json()["session_id"]
@@ -72,7 +73,7 @@ def test_ai_sql_execution_error_is_repaired_once(monkeypatch, tmp_path) -> None:
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
 
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query",
         json={"question": "帮我统计全部订单数总计", "session_id": "repair-test"},
     )
@@ -108,7 +109,7 @@ def test_semantic_error_is_repaired_once_without_changing_query_intent(monkeypat
         )
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query",
         json={"question": "已支付营收是多少？", "session_id": "semantic-repair-test"},
     )
@@ -121,6 +122,42 @@ def test_semantic_error_is_repaired_once_without_changing_query_intent(monkeypat
     assert '"metrics":["paid_revenue"]' in repair_contexts[0]["query_spec"]
     assert body["evidence"]["query_spec"]["metrics"] == ["paid_revenue"]
     assert all(check["passed"] for check in body["evidence"]["semantic_checks"])
+
+
+def test_semantic_repair_uses_second_attempt_when_first_repair_is_still_invalid(monkeypatch, tmp_path) -> None:
+    engine = _query_engine(tmp_path)
+    monkeypatch.setattr(main, "get_query_engine", lambda: engine)
+    monkeypatch.setattr(
+        main, "get_schema", lambda: [{"name": "orders", "columns": [], "relationships": []}]
+    )
+    original_spec = BusinessQuerySpec(metrics=["paid_revenue"])
+    repair_contexts = []
+
+    async def fake_generate_plan(*_args, **kwargs):
+        repair_context = kwargs.get("repair_context")
+        if repair_context:
+            repair_contexts.append(repair_context)
+            sql = (
+                "SELECT COUNT(*) AS paid_revenue FROM orders WHERE status = 'paid'"
+                if len(repair_contexts) == 1
+                else "SELECT SUM(amount) AS paid_revenue FROM orders WHERE status = 'paid'"
+            )
+            return QueryPlan(action="execute", sql=sql, query_spec=original_spec)
+        return QueryPlan(
+            action="execute",
+            sql="SELECT COUNT(*) AS paid_revenue FROM orders WHERE status = 'paid'",
+            query_spec=original_spec,
+        )
+
+    monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
+    response = TestClient(app).post(
+        "/api/v1/query",
+        json={"question": "已支付营收是多少？", "session_id": "semantic-repair-twice-test"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["rows"] == [{"paid_revenue": 10.0}]
+    assert len(repair_contexts) == 2
 
 
 def test_query_response_includes_chart_suggestion(monkeypatch, tmp_path) -> None:
@@ -147,7 +184,7 @@ def test_query_response_includes_chart_suggestion(monkeypatch, tmp_path) -> None
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
     monkeypatch.setattr(main, "generate_business_insights", unexpected_insights)
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query",
         json={"question": "把订单金额列出来", "session_id": "chart-test"},
     )
@@ -178,7 +215,7 @@ def test_query_executes_and_returns_each_planned_analysis(monkeypatch, tmp_path)
         )
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query", json={"question": "订单数和金额分别是多少？"}
     )
 
@@ -212,7 +249,7 @@ def test_multi_analysis_keeps_success_when_another_analysis_fails(monkeypatch, t
         )
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query", json={"question": "订单数和退款数据"}
     )
 
@@ -233,7 +270,7 @@ def test_registry_template_returns_structured_query_evidence(monkeypatch, tmp_pa
     monkeypatch.setattr(main, "record_turn", lambda *_args: None)
     monkeypatch.setattr(main, "record_query", lambda *_args, **_kwargs: None)
 
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query", json={"question": "已支付订单总数是多少？"}
     )
 
@@ -273,7 +310,7 @@ def test_query_returns_requested_business_insights(monkeypatch, tmp_path) -> Non
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
     monkeypatch.setattr(main, "generate_business_insights", fake_insights)
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query",
         json={"question": "统计订单收入并给出经营建议", "session_id": "insight-test"},
     )
@@ -304,7 +341,7 @@ def test_query_results_survive_insight_model_error(monkeypatch, tmp_path) -> Non
 
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
     monkeypatch.setattr(main, "generate_business_insights", failing_insights)
-    response = TestClient(main.app).post(
+    response = TestClient(app).post(
         "/api/v1/query",
         json={"question": "统计订单总数并给出业务建议", "session_id": "insight-error-test"},
     )

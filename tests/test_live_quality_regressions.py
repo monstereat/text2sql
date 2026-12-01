@@ -7,7 +7,8 @@ import pytest
 from app.domain.schemas import BusinessQuerySpec
 from app.domain.semantic_validation import validate_sql_semantics
 from app.harness.contracts import ModelCallResult
-from app.workflows import text2sql
+from app.workflows.text2sql import context as model_context
+from app.workflows.text2sql import planner as text2sql
 
 SCHEMA = [{
     "name": "entries",
@@ -108,7 +109,7 @@ def test_generation_request_exposes_real_schema_constraints_without_gold_answers
     monkeypatch.setattr(text2sql, "get_settings", lambda: SimpleNamespace(
         llm_api_key="test-key", llm_base_url="https://example.invalid", llm_model="test",
     ))
-    monkeypatch.setattr(text2sql, "get_model_gateway", lambda: Gateway())
+    monkeypatch.setattr(model_context, "get_model_gateway", lambda: Gateway())
     plan = asyncio.run(text2sql.generate_plan("记录总数", SCHEMA, "sqlite"))
     assert plan.action == "execute"
     system = request["messages"][0].content

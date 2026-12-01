@@ -4,7 +4,11 @@ import sqlite3
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app import main, saved_views
+from app.api.main import app
+from app.api.routes import saved_view_filters as filter_routes
+from app.api.routes import saved_view_query as query_routes
+from app.api.routes import saved_views as main
+from app.infrastructure import saved_views
 
 
 def _view_engine(tmp_path):
@@ -34,6 +38,7 @@ def _configure_saved_view_api(monkeypatch, engine, tmp_path):
     }]
     monkeypatch.setattr(main, "get_query_engine", lambda: engine)
     monkeypatch.setattr(main, "get_schema", lambda: schema)
+    monkeypatch.setattr(query_routes, "get_schema", lambda: schema)
     monkeypatch.setattr(saved_views, "VIEWS_PATH", tmp_path / "saved_views.json")
 
     async def generated_insights(**kwargs):
@@ -48,7 +53,7 @@ def _configure_saved_view_api(monkeypatch, engine, tmp_path):
 def test_saved_view_runs_without_model_and_supports_bound_filters(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
 
     async def unexpected_insights(**_kwargs):
         raise AssertionError("saved views without an advice request must use only the saved query and DSL")
@@ -76,7 +81,7 @@ def test_saved_view_runs_without_model_and_supports_bound_filters(monkeypatch, t
     def unexpected_semantic_validation(*_args, **_kwargs):
         raise AssertionError("saved views should not repeat semantic validation at run time")
 
-    monkeypatch.setattr(main, "validate_sql_semantics", unexpected_semantic_validation)
+    monkeypatch.setattr(query_routes, "validate_sql_semantics", unexpected_semantic_validation)
 
     all_rows = client.post(f"/api/v1/saved-views/{view['id']}/run", json={
         "page": 1, "page_size": 10,
@@ -98,7 +103,7 @@ def test_saved_view_runs_without_model_and_supports_bound_filters(monkeypatch, t
     def unexpected_model(*_args, **_kwargs):
         raise AssertionError("saved views must not regenerate a Text2SQL plan")
 
-    monkeypatch.setattr(main, "generate_plan", unexpected_model)
+    monkeypatch.setattr(main, "generate_saved_view_filter_values", unexpected_model)
     run = client.post(f"/api/v1/saved-views/{view['id']}/run", json={
         "filters": [{"field": "city", "operator": "contains", "value": "Shanghai"}],
         "sort_by": "revenue", "sort_direction": "desc", "page": 1, "page_size": 1,
@@ -126,7 +131,7 @@ def test_saved_view_runs_without_model_and_supports_bound_filters(monkeypatch, t
 def test_saved_view_generates_insights_from_latest_filtered_rows(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市营收", "question": "列出各城市营收",
         "sql": "SELECT city, revenue FROM sales ORDER BY id",
@@ -192,7 +197,7 @@ def test_saved_view_generates_insights_from_latest_filtered_rows(monkeypatch, tm
 def test_saved_view_insight_failure_does_not_fail_query(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市营收", "question": "列出各城市营收",
         "sql": "SELECT city, revenue FROM sales", "query_spec": {},
@@ -220,7 +225,7 @@ def test_saved_view_insight_failure_does_not_fail_query(monkeypatch, tmp_path):
 def test_saved_view_rejects_filter_fields_outside_result(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市", "question": "列出城市",
         "sql": "SELECT city FROM sales", "query_spec": {},
@@ -239,7 +244,7 @@ def test_saved_view_rejects_filter_fields_outside_result(monkeypatch, tmp_path):
 def test_saved_view_rejects_changed_output_columns(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "全部销售数据", "question": "查询全部销售数据",
         "sql": "SELECT * FROM sales", "query_spec": {},
@@ -260,7 +265,7 @@ def test_saved_view_rejects_changed_source_column_type_even_with_empty_filter_re
 ):
     engine = _view_engine(tmp_path)
     schema = _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市营收", "question": "列出城市营收",
         "sql": "SELECT city, revenue FROM sales", "query_spec": {},
@@ -300,7 +305,7 @@ def test_saved_view_rejects_changed_source_column_type_even_with_empty_filter_re
 def test_legacy_saved_view_without_schema_signature_remains_runnable(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     schema = _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市营收", "question": "列出城市营收",
         "sql": "SELECT city, revenue FROM sales", "query_spec": {},
@@ -335,8 +340,8 @@ def test_saved_view_persists_natural_language_filter_dsl(monkeypatch, tmp_path):
             {"field": "revenue", "label": "营收"},
         ], "unmatched": []}
 
-    monkeypatch.setattr(main, "generate_saved_view_filter_fields", parsed_filters)
-    client = TestClient(main.app)
+    monkeypatch.setattr(filter_routes, "generate_saved_view_filter_fields", parsed_filters)
+    client = TestClient(app)
     draft = {
         "question": "列出各城市营收",
         "sql": "SELECT city, revenue FROM sales",
@@ -393,7 +398,7 @@ def test_saved_view_persists_natural_language_filter_dsl(monkeypatch, tmp_path):
 def test_saved_view_supports_inclusive_date_range(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "按日期查看销售", "question": "按日期查看销售",
         "sql": "SELECT city, revenue, created_at FROM sales ORDER BY id",
@@ -432,7 +437,7 @@ def test_saved_view_supports_inclusive_date_range(monkeypatch, tmp_path):
 def test_saved_view_natural_language_filters_only_the_selected_table(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市销售", "question": "列出城市销售",
         "sql": "SELECT id, city, revenue, created_at FROM sales ORDER BY id",
@@ -477,7 +482,7 @@ def test_saved_view_natural_language_filters_only_the_selected_table(monkeypatch
 def test_saved_view_page_dsl_layout_is_saved_and_legacy_dsl_is_wrapped(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "布局顺序", "question": "列出城市营收",
         "sql": "SELECT id, city, revenue FROM sales ORDER BY id",
@@ -514,7 +519,7 @@ def test_saved_view_page_dsl_layout_is_saved_and_legacy_dsl_is_wrapped(monkeypat
 def test_saved_view_page_dsl_rejects_unregistered_bindings(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市营收", "question": "列出城市营收",
         "sql": "SELECT id, city, revenue FROM sales ORDER BY id",
@@ -539,7 +544,7 @@ def test_saved_view_page_dsl_rejects_unregistered_bindings(monkeypatch, tmp_path
 def test_saved_view_natural_language_rejects_fields_outside_configured_dsl(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市", "question": "列出城市",
         "sql": "SELECT city FROM sales", "query_spec": {},
@@ -562,7 +567,7 @@ def test_saved_view_natural_language_rejects_fields_outside_configured_dsl(monke
 def test_saved_view_source_date_range_filters_before_aggregation(monkeypatch, tmp_path):
     engine = _view_engine(tmp_path)
     _configure_saved_view_api(monkeypatch, engine, tmp_path)
-    client = TestClient(main.app)
+    client = TestClient(app)
     created = client.post("/api/v1/saved-views", json={
         "name": "城市订单数", "question": "各城市订单数",
         "sql": "SELECT city, COUNT(id) AS order_count FROM sales GROUP BY city ORDER BY city",

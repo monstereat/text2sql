@@ -6,8 +6,9 @@ import pytest
 
 from app.domain.schemas import BusinessQuerySpec
 from app.harness.contracts import ModelCallResult
-from app.workflows import text2sql
 from app.workflows.text2sql import Text2SQLError
+from app.workflows.text2sql import context as model_context
+from app.workflows.text2sql import planner as text2sql
 
 
 class _FakeGateway:
@@ -25,7 +26,7 @@ class _FakeGateway:
 
 def _install_fake_gateway(monkeypatch, content: str) -> None:
     gateway = _FakeGateway(content)
-    monkeypatch.setattr(text2sql, "get_model_gateway", lambda: gateway)
+    monkeypatch.setattr(model_context, "get_model_gateway", lambda: gateway)
 
 def test_generate_plan_parses_structured_business_intent(monkeypatch) -> None:
     response = json.dumps({

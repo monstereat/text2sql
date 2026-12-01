@@ -19,9 +19,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker
 
-from app import conversations, history, main
+from app.api.main import app
+from app.api.routes import query as query_route
 from app.demo_data import seed_demo_data
 from app.domain.schemas import BusinessQuerySpec
+from app.infrastructure import conversations, history
 from app.workflows.text2sql import PlannedQuery, QueryPlan
 
 
@@ -120,7 +122,7 @@ def run_cases(cases: list[dict[str, Any]], case_ids: set[str] | None = None) -> 
         history.Base.metadata.create_all(state_engine)
         conversations.Base.metadata.create_all(state_engine)
         state_factory = sessionmaker(state_engine, expire_on_commit=False)
-        client = TestClient(main.app)
+        client = TestClient(app)
         for case in selected:
             raw_plan = case["mock_plan"]
 
@@ -128,9 +130,9 @@ def run_cases(cases: list[dict[str, Any]], case_ids: set[str] | None = None) -> 
                 return _build_plan(_plan)
 
             with (
-                patch.object(main, "get_query_engine", return_value=engine),
-                patch.object(main, "get_schema", return_value=schema),
-                patch.object(main, "generate_plan", fake_generate_plan),
+                patch.object(query_route, "get_query_engine", return_value=engine),
+                patch.object(query_route, "get_schema", return_value=schema),
+                patch.object(query_route, "generate_plan", fake_generate_plan),
                 patch.object(history, "_session_factory", lambda: state_factory),
                 patch.object(conversations, "_session_factory", lambda: state_factory),
             ):

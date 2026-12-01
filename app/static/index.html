@@ -30,7 +30,7 @@
     .top-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #3d9b70; box-shadow: 0 0 0 3px #e6f2e9; }
     .workspace { display: grid; grid-template-columns: 245px minmax(0,1fr); max-width: 1440px; min-height: calc(100vh - 68px); margin: 0 auto; }
-    .sidebar { padding: 27px 17px 28px 25px; border-right: 1px solid var(--line); background: #fbfcfa; }
+    .sidebar { min-width: 0; padding: 27px 17px 28px 25px; border-right: 1px solid var(--line); background: #fbfcfa; }
     .side-label { padding: 0 10px; margin: 8px 0 12px; color: #929b96; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
     .new-query { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border: 1px solid #dce3de; border-radius: 7px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: border-color .18s, transform .18s; }
     .new-query:hover { border-color: #9ab9ad; transform: translateY(-1px); }
@@ -44,10 +44,11 @@
     .saved-view-link.active::before { background: var(--accent); }
     .example { width: 100%; padding: 9px 10px; border: 0; border-radius: 6px; background: transparent; color: #4f5b55; text-align: left; font-size: 12px; line-height: 1.5; cursor: pointer; }
     .example:hover { background: #e9ede8; color: var(--ink); }
-    .history { display: grid; gap: 3px; }
-    .history-item { width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer; }
+    .history { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .history-item { display: block; min-width: 0; width: 100%; max-width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; text-align: left; cursor: pointer; }
     .history-item:hover { background: #e9ede8; }
-    .history-question { display: block; overflow: hidden; color: #4f5b55; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .history-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+    .history-question { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: #4f5b55; font-size: 12px; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
     .history-time { display: block; margin-top: 2px; color: #9aa29d; font-size: 10px; }
     .history-empty { padding: 4px 10px; color: #9aa29d; font-size: 12px; }
     .main { min-width: 0; padding: 51px clamp(22px, 5.5vw, 82px) 70px; }
@@ -693,9 +694,17 @@
 
     async function loadHistory() {
       try {
-        const data = await api("/api/v1/history?limit=8");
-        const items = data.items || [];
-        $("#history").innerHTML = items.length ? items.map((item) => `<button class="history-item" type="button" data-question="${escapeHtml(item.question)}"><span class="history-question">${escapeHtml(item.question)}</span><span class="history-time">${item.success ? `${Number(item.row_count || 0)} 行` : "查询失败"} · ${Number(item.duration_ms || 0)} ms</span></button>`).join("") : '<div class="history-empty">暂无查询记录</div>';
+        const data = await api("/api/v1/history?limit=50");
+        // 接口按最新记录优先返回；只合并列表展示，保留原问题用于点击回填。
+        const grouped = new Map();
+        for (const item of data.items || []) {
+          const key = String(item.question || "").trim();
+          if (!key) continue;
+          if (grouped.has(key)) grouped.get(key).count += 1;
+          else grouped.set(key, {...item, count: 1});
+        }
+        const items = [...grouped.values()].slice(0, 8);
+        $("#history").innerHTML = items.length ? items.map((item) => `<button class="history-item" type="button" title="${escapeHtml(item.question)}" data-question="${escapeHtml(item.question)}"><span class="history-question">${escapeHtml(item.question)}</span><span class="history-time">${item.success ? `${Number(item.row_count || 0)} 行` : "查询失败"} · ${Number(item.duration_ms || 0)} ms${item.count > 1 ? ` · ${item.count} 次查询` : ""}</span></button>`).join("") : '<div class="history-empty">暂无查询记录</div>';
       } catch {
         $("#history").innerHTML = '<div class="history-empty">历史记录暂不可用</div>';
       }

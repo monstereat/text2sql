@@ -1,4 +1,4 @@
-from app import conversations, history
+from app.infrastructure import conversations, history
 
 
 def test_api_history_stores_use_an_isolated_in_memory_database():

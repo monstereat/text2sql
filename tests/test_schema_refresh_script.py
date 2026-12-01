@@ -3,7 +3,7 @@ from io import BytesIO
 
 import pytest
 
-from app import schema_refresh
+from app.infrastructure import schema_refresh
 
 
 def test_refresh_instance_posts_to_schema_refresh(monkeypatch):

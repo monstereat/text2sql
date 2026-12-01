@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     # 超时和行数上限带范围校验（ge/le），防止配成 0 或负数让防护失效。
     query_timeout_seconds: int = Field(default=10, ge=1, le=120)
     query_max_rows: int = Field(default=200, ge=1, le=1000)
+    sql_max_repairs: int = Field(default=2, ge=0, le=5)
     session_cache_ttl_seconds: int = Field(default=30, ge=0, le=3600)
     session_cache_max_entries: int = Field(default=1024, ge=16, le=100000)
     query_registry_path: str = "query_registry.yaml"

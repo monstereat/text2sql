@@ -69,27 +69,21 @@ def test_domain_layer_does_not_depend_on_outer_layers() -> None:
     assert violations == []
 
 
-def test_compatibility_aliases_resolve_to_canonical_modules() -> None:
-    import app.conversations as conversations_alias
-    import app.database as database_alias
-    import app.history as history_alias
-    import app.main as main_alias
-    import app.schemas as schemas_alias
-    import app.text2sql as text2sql_alias
-    from app.api import main as api_main
-    from app.infrastructure import conversations, database, history
+def test_entrypoint_and_domain_modules_use_canonical_paths() -> None:
+    from app.api.main import app
+    from app.domain import schemas
+    from app.infrastructure import database, history
     from app.workflows import text2sql
 
-    assert main_alias is api_main
-    assert conversations_alias is conversations
-    assert database_alias is database
-    assert history_alias is history
-    assert schemas_alias.__name__ == "app.domain.schemas"
-    assert text2sql_alias is text2sql
+    assert app.title == "Text2SQL API"
+    assert schemas.BusinessQuerySpec.__module__ == "app.domain.schemas"
+    assert database.get_schema.__module__ == "app.infrastructure.database"
+    assert history.get_history.__module__ == "app.infrastructure.history"
+    assert text2sql.generate_plan.__module__ == "app.workflows.text2sql.planner"
 
 
 def test_moved_modules_resolve_project_root_resources_correctly() -> None:
-    from app.api.main import FRONTEND_PATH
+    from app.api.routes.metadata import FRONTEND_PATH
     from app.domain.semantic_layer import _DEFAULT_CATALOG_PATH
     from app.infrastructure.saved_views import VIEWS_PATH
 
@@ -97,3 +91,15 @@ def test_moved_modules_resolve_project_root_resources_correctly() -> None:
     for path in (FRONTEND_PATH, _DEFAULT_CATALOG_PATH, VIEWS_PATH):
         assert path.is_relative_to(project_root)
         assert path.exists()
+
+
+def test_migrated_modules_have_no_flat_compatibility_shims() -> None:
+    flat_modules = (
+        "main.py", "database.py", "conversations.py", "history.py",
+        "query_executor.py", "query_registry.py", "result_analysis.py",
+        "saved_views.py", "schemas.py", "semantic_layer.py",
+        "semantic_validation.py", "sql_guard.py", "text2sql.py",
+        "insights.py", "excel_export.py", "page_dsl.py", "schema_refresh.py",
+        "evaluation.py",
+    )
+    assert [name for name in flat_modules if (APP_ROOT / name).exists()] == []

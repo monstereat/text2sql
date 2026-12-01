@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app import database, main
+from app.api import main
+from app.infrastructure import database
 
 
 def test_schema_is_cached_until_manually_refreshed(monkeypatch, tmp_path):

@@ -9,13 +9,14 @@ app/
 ├── api/             # FastAPI 应用、中间件和路由
 ├── domain/          # 业务模型、SQL 安全、语义校验、Prompt、Schema 检索
 ├── infrastructure/  # MySQL、查询执行、历史、会话、保存视图、Excel
-├── workflows/       # Text2SQL Planner、经营建议
+├── workflows/       # Text2SQL（契约/上下文/Planner/筛选）和经营建议
 ├── tools/           # 应用自有只读 SQL 工具
 ├── harness/         # 通用 Context、Model Gateway、Tool Runtime、Trace
+├── evaluation/      # 临时 fixture、比较、执行和报告
 └── static/          # 单页前端
 ```
 
-`app/main.py`、`app/schemas.py`、`app/database.py` 等旧路径是兼容 alias；新代码使用分层后的 canonical 路径。更完整的边界说明见 [Agent Harness 架构](docs/ARCHITECTURE.md)。
+代码统一使用 `app/api`、`app/domain`、`app/infrastructure`、`app/workflows` 和 `app/harness` 下的正式模块路径；不保留旧路径兼容 alias。更完整的边界说明见 [Agent Harness 架构](docs/ARCHITECTURE.md)。
 
 ## Agent Harness 架构
 
@@ -56,7 +57,7 @@ cp .env.example .env
 在 `.env` 中配置 MySQL 业务库、查询历史库、会话库连接串，以及 `LLM_API_KEY` 和 `LLM_MODEL`。MySQL 初始化、权限和运维见 [MySQL 运行与运维](docs/MYSQL_OPERATIONS.md)，然后启动：
 
 ```bash
-uvicorn app.main:app --reload
+uvicorn app.api.main:app --reload
 ```
 
 打开 `http://127.0.0.1:8000/docs` 查看接口文档。打开 `http://127.0.0.1:8000/` 使用单页查询界面，支持自然语言提问、澄清追问、结果摘要、SQL 和数据表格、ECharts 图表、查询历史。一个问题可包含最多 4 项不同指标/维度分析，每项分别展示 SQL、证据、图表和结果；某项失败时其他成功结果仍会显示。图表加载完成后可点击“下载 PNG”保存 2 倍分辨率图片。结果区的“保存为标签”可将已校验的查询加入页面常用视图；筛选描述可以留空，留空会保存原查询的全部结果（按页展示），并支持全文搜索、默认字段筛选和排序；填写描述时需先预览确认筛选项。点击标签后会用保存的只读 SQL 查询最新数据，不重新生成 SQL 或识别查询意图；只有原查询明确要求经营建议时，首次打开或筛选结果变化后才基于最新结果重生成建议。没有建议意图时只按保存的 SQL 和 DSL 查询。翻页和导出 Excel 时会保留当前建议，不重复调用模型。常用视图支持全文搜索、字段筛选、排序和服务端分页，筛选范围是该查询实际输出的字段。标签存于 `data/saved_views.json`，当前无登录设计下为项目实例共享。需要指定图表时，在问题中加“用折线图/柱状图/饼图展示”，例如“按日期统计每天销售额，用折线图展示”。写“只看表格”或“不要图表”可隐藏图表。ECharts 6.0.0 从 jsDelivr 按需加载，因此浏览器需要可访问该 CDN；加载失败时表格仍可用。
@@ -141,7 +142,7 @@ uvicorn app.main:app --reload
 
 ### Schema 如何放进模型提示词
 
-查询时，`get_schema()` 先返回缓存的表结构。`app/workflows/text2sql.py` 的 `_schema_prompt()` 再遍历每张表，把表名、字段、主键和外键关系拼成普通文本，最后通过 `Schema:` 一并发给模型。这个过程只是把结构整理成模型易读的文字，不会查询业务数据。
+查询时，`get_schema()` 先返回缓存的表结构。`app/workflows/text2sql/planner.py` 调用 `app/workflows/text2sql/context.py` 的 `_schema_prompt()` 再遍历每张表，把表名、字段、主键和外键关系拼成普通文本，最后通过 `Schema:` 一并发给模型。这个过程只是把结构整理成模型易读的文字，不会查询业务数据。
 
 例如会整理成：
 

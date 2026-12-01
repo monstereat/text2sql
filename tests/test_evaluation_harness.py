@@ -5,9 +5,9 @@ import sys
 
 import pytest
 
-from app import evaluation
 from app.domain.schemas import BusinessQuerySpec
 from app.evaluation import _filter_key, _intent_matches, _result_matches_expected, evaluate_sync
+from app.evaluation import runner as evaluation_runner
 from app.workflows.text2sql import PlannedQuery, QueryPlan, Text2SQLError
 
 
@@ -234,7 +234,7 @@ def test_live_errors_and_missing_specs_remain_in_denominators(tmp_path, monkeypa
             raise Text2SQLError("model service failed")
         return QueryPlan(action="execute", sql=query_case()["mock_sql"])
 
-    monkeypatch.setattr(evaluation, "generate_plan", generate_plan)
+    monkeypatch.setattr(evaluation_runner, "generate_plan", generate_plan)
     cases = [query_case("missing-spec"), {**query_case("failed"), "question": "model fails"}]
     report = evaluate_sync("live", **datasets(tmp_path, cases))
     assert report["evaluation_scope"] == "first_model_plan"
@@ -258,7 +258,7 @@ def test_live_inputs_do_not_contain_golden_sql_spec_or_rows(tmp_path, monkeypatc
             query_spec=BusinessQuerySpec(metrics=["customer_count"]),
         )
 
-    monkeypatch.setattr(evaluation, "generate_plan", generate_plan)
+    monkeypatch.setattr(evaluation_runner, "generate_plan", generate_plan)
     case = {**query_case(), "mock_sql": "GOLDEN_MARKER_SQL", "private_marker": "SECRET_GOLD"}
     report = evaluate_sync("live", **datasets(tmp_path, [case]))
     assert report["passed"]
@@ -280,7 +280,7 @@ def test_live_extra_analysis_fails_even_when_first_result_is_correct(tmp_path, m
         )
         return QueryPlan(action="execute", queries=[query, query])
 
-    monkeypatch.setattr(evaluation, "generate_plan", generate_plan)
+    monkeypatch.setattr(evaluation_runner, "generate_plan", generate_plan)
     report = evaluate_sync("live", **datasets(tmp_path, [query_case()]))
     result = report["execution_cases"][0]
     assert result["analyses"][0]["result_correct"]
@@ -293,7 +293,7 @@ def test_clarification_action_and_rubric_are_reported_separately(tmp_path, monke
     async def generate_plan(**kwargs):
         return QueryPlan(action="clarify", clarification_question="请明确城市")
 
-    monkeypatch.setattr(evaluation, "generate_plan", generate_plan)
+    monkeypatch.setattr(evaluation_runner, "generate_plan", generate_plan)
     case = {
         "id": "clarify", "question": "最近收入如何", "expected_action": "clarify",
         "mock_clarification_question": "请明确时间范围", "clarification_keywords_any": ["时间"],
@@ -320,7 +320,7 @@ def test_selection_metadata_and_bounded_generation(tmp_path, monkeypatch):
             query_spec=BusinessQuerySpec(metrics=["customer_count"]),
         )
 
-    monkeypatch.setattr(evaluation, "generate_plan", generate_plan)
+    monkeypatch.setattr(evaluation_runner, "generate_plan", generate_plan)
     cases = [query_case(str(index)) for index in range(4)]
     report = evaluate_sync(
         "live", **datasets(tmp_path, cases), categories=["aggregation"], case_ids=["0", "1", "2"],

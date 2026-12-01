@@ -8,7 +8,8 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 from sqlalchemy import create_engine, text
 
-from app import main
+from app.api.main import app
+from app.api.routes import query as main
 from app.domain.schema_retrieval import select_schema_context
 from app.domain.sql_guard import SQLValidationError
 from app.harness.context import ContextBuilder
@@ -182,7 +183,7 @@ def test_readonly_sql_tool_attempts_no_write_and_returns_rows() -> None:
 
 
 def test_http_trace_endpoint_exposes_metadata_only() -> None:
-    with TestClient(main.app) as client:
+    with TestClient(app) as client:
         response = client.get("/health")
         trace_id = response.headers["x-trace-id"]
         trace_response = client.get(f"/api/v1/traces/{trace_id}")
@@ -286,7 +287,7 @@ def test_query_trace_records_workflow_tool_and_safe_tool_metadata(monkeypatch, t
         ],
     )
     monkeypatch.setattr(main, "generate_plan", fake_generate_plan)
-    client = TestClient(main.app)
+    client = TestClient(app)
 
     response = client.post("/api/v1/query", json={"question": "帮我算一下订单总量"})
     assert response.status_code == 200
@@ -312,7 +313,7 @@ def test_query_trace_records_workflow_tool_and_safe_tool_metadata(monkeypatch, t
 
 
 def test_tool_definition_endpoint_exposes_schema_and_risk() -> None:
-    response = TestClient(main.app).get("/api/v1/tools")
+    response = TestClient(app).get("/api/v1/tools")
     assert response.status_code == 200
     tool = response.json()["tools"][0]
     assert tool["name"] == "execute_readonly_sql"

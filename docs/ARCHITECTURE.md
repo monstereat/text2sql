@@ -16,7 +16,117 @@ Text2SQL 的主路径可以确定：读 Schema → 模型生成结构化计划 �
 
 本项目的“Agent Harness”不是多 Agent 平台，而是让模型参与受限业务路径的运行空间。
 
-## 2. 分层架构
+## 2. 系统架构总览与分层架构
+
+### 2.1 当前系统总览
+
+下图覆盖当前已实现的页面、在线查询链路、常用视图、存储、可观测和离线评测。实线表示在线运行调用，虚线表示横切记录或离线评测关系。
+
+```mermaid
+flowchart TB
+    USER[产品 / 运营人员] --> WEB[单页查询工作台<br/>自然语言问数 / 常用数据 / 筛选 / 图表 / Excel]
+
+    subgraph SERVICE[Python + FastAPI 应用]
+        API[FastAPI 入口<br/>请求校验 / traceId / 生命周期]
+        ROUTER{资源路由}
+        QUERY[问数 API 与确定性编排<br/>模板命中 / 单次修复 / 部分成功]
+        SAVED[常用视图 API<br/>保存 / 运行 / 分页 / 导出]
+        META[元数据 API<br/>Schema / 目录 / 历史 / Trace / Excel]
+
+        PLANNER[Text2SQL 工作流<br/>结构化 QueryPlan / 澄清 / 最多 4 项分析]
+        CONTEXT[Context Builder<br/>问题 / Schema / 语义目录 / 会话历史 / Token 预算]
+        GATEWAY[LangChain Model Gateway<br/>模型路由 / 超时重试 / usage / 错误分类]
+        QUERYPLAN[QueryPlan<br/>SQL + 业务查询口径]
+        VALIDATE[SQL AST 安全校验<br/>Schema 与语义口径校验]
+        TOOL[Tool Runtime<br/>参数校验 / allowlist / 风险策略]
+        SQLTOOL[只读 SQL Tool<br/>只读连接 / 超时 / 行数上限]
+        RESULT[结果整理<br/>结果形状 / 摘要 / 图表 / 查询证据]
+        INSIGHT[经营建议工作流<br/>仅用户明确要求时调用<br/>建议证据复核]
+
+        VIEWDSL[筛选 DSL 与页面配置<br/>自然语言预览 / 服务端校验]
+        VIEWRUN[常用视图查询<br/>筛选 / 日期范围 / 排序 / 分页]
+        SCHEMACACHE[Schema 快照与刷新]
+        CATALOG[业务语义目录与 Prompt<br/>指标口径 / 查询模板]
+        HISTORY[对话与查询历史适配器]
+        TRACE[Metadata-only Trace<br/>进程内有界存储]
+    end
+
+    LLM[OpenAI-compatible 模型服务<br/>OpenAI / DeepSeek 等]
+    BIZDB[(业务 MySQL<br/>应用查询账号只读)]
+    STATEDB[(MySQL state schema<br/>会话与查询历史)]
+    VIEWFILE[(data/saved_views.json<br/>共享常用视图 DSL)]
+
+    WEB -->|HTTP JSON| API
+    API --> ROUTER
+    ROUTER --> QUERY
+    ROUTER --> SAVED
+    ROUTER --> META
+    API -. GET / 提供静态页面 .-> WEB
+    API -->|HTTP 响应| WEB
+
+    QUERY --> PLANNER
+    PLANNER --> CONTEXT
+    CATALOG --> CONTEXT
+    HISTORY --> CONTEXT
+    SCHEMACACHE --> CONTEXT
+    CONTEXT --> GATEWAY
+    GATEWAY --> LLM
+    LLM --> GATEWAY
+    GATEWAY --> QUERYPLAN
+    QUERYPLAN --> VALIDATE
+    VALIDATE -. 一次有界修复 .-> GATEWAY
+    VALIDATE -->|通过| TOOL
+    TOOL --> SQLTOOL
+    SQLTOOL --> BIZDB
+    BIZDB --> SQLTOOL
+    SQLTOOL --> RESULT
+    RESULT --> QUERY
+    QUERY -->|明确请求建议| INSIGHT
+    RESULT -->|成功查询结果作为依据| INSIGHT
+    INSIGHT --> GATEWAY
+    INSIGHT --> QUERY
+
+    SAVED --> VIEWDSL
+    VIEWDSL --> GATEWAY
+    VIEWDSL -->|保存已确认 DSL| VIEWFILE
+    SAVED --> VIEWRUN
+    VIEWFILE -->|读取已保存 DSL| VIEWRUN
+    VIEWRUN --> TOOL
+    VIEWRUN -->|读取源表时间字段| SCHEMACACHE
+    VIEWRUN --> SAVED
+
+    QUERY --> API
+    SAVED --> API
+    META --> API
+
+    BIZDB --> SCHEMACACHE
+    META --> SCHEMACACHE
+    QUERY --> HISTORY
+    HISTORY --> STATEDB
+    STATEDB --> HISTORY
+
+    API -.-> TRACE
+    GATEWAY -.-> TRACE
+    TOOL -.-> TRACE
+    TRACE --> META
+
+    subgraph OFFLINE[离线评测与回归]
+        EVALCLI[scripts/evaluate.py / evaluate_harness.py]
+        EVAL[app/evaluation 与 Harness 评测]
+        DATASET[evals 固定题集与安全用例]
+        FIXTURE[隔离 SQLite 评测夹具]
+        REPORT[评测报告]
+        EVALCLI --> EVAL
+        DATASET --> EVAL
+        EVAL --> FIXTURE
+        EVAL --> REPORT
+    end
+    EVAL -. Live 模式使用模型 .-> GATEWAY
+```
+
+项目没有独立的多 Agent 集群：问数由 FastAPI 路由按固定边界编排，模型生成受约束的计划；SQL 必须经过安全与语义校验，再由只读工具执行。离线评测使用隔离夹具，不连接业务数据库。
+
+### 2.2 核心问数链路
 
 ```mermaid
 flowchart TB
@@ -50,12 +160,12 @@ flowchart TB
     end
 ```
 
-### 2.1 与通用 L1-L7 的对应关系
+### 2.3 与通用 L1-L7 的对应关系
 
 | 通用层 | 本项目当前实现 | 说明 |
 |---|---|---|
 | L1 接入/控制面 | FastAPI、Pydantic 请求模型、会话 ID | 当前无鉴权/RBAC/租户，属于已知限制 |
-| L2 编排 | `app/api/main.py` 的确定性问数流程 + `WorkflowRun` 状态机 | 不采用自由工具选择循环 |
+| L2 编排 | `app/api/routes/query.py` 的确定性问数流程 + `WorkflowRun` 状态机 | 不采用自由工具选择循环 |
 | L3 Runtime | `app/harness/workflow/state_machine.py` 显式状态迁移 | 短同步任务；尚未落库为可恢复 Run |
 | L4 Context | `app/harness/context/builder.py` | 来源、信任级别、优先级、Token 预算、内容哈希 |
 | L5-A Model Gateway | `app/harness/model_gateway/gateway.py`，基于 LangChain | 统一超时、重试、usage、错误分类和 prompt 版本 |
@@ -115,9 +225,19 @@ sequenceDiagram
 | `app/harness/storage/cache.py` | 会话读取的进程内 TTL read-through 缓存 | 不替代 MySQL 持久库真实源 |
 | `app/harness/workflow/state_machine.py` | 显式状态迁移，阻止终态后的执行 | 不负责跨进程恢复（当前限制） |
 | `app/harness/observability/tracer.py` | trace/span 事件、元数据、父子关系 | 默认不记录完整 Prompt、Token、结果行 |
-| `app/workflows/text2sql.py` | 领域提示词、QueryPlan 解析和业务规则 | 不直接使用 `httpx` 调供应商 |
+| `app/workflows/text2sql/` | `contracts.py` 定义计划/结构化输出；`context.py` 组装模型上下文；`planner.py` 生成查询计划；`saved_view_filters.py` 解析常用视图筛选 | 不直接执行 SQL |
 | `app/workflows/insights.py` | 建议生成、证据过滤、二次复核 | 不绕过 Model Gateway |
-| `app/api/main.py` | HTTP 接入、确定性编排、响应映射 | 不直接执行模型生成的原始 SQL |
+| `app/api/main.py` | FastAPI 应用、中间件与生命周期；注册资源路由 | 不承载资源路由实现 |
+| `app/api/routes/query.py` | 问数请求、有限修复、结果响应 | 不绕过 SQL 工具执行模型提案 |
+| `app/api/routes/saved_views.py` | 常用视图创建、列表、执行和自然语言提问端点 | 不直接信任前端提交字段/SQL |
+| `app/api/routes/saved_view_filters.py` | 筛选 DSL 编译、字段类型和日期字段校验 | 不执行查询 |
+| `app/api/routes/saved_view_query.py` | 常用视图查询准备、结构签名、筛选 SQL 构造 | 不承载 HTTP 响应格式 |
+| `app/api/routes/sql_execution.py` | 通过 Tool Runtime 执行只读 SQL 的共同入口 | 不绕过工具策略 |
+| `app/api/routes/metadata.py` | Schema、目录、Trace、工具、运行信息、历史和 Excel 导出端点 | 不承载问数业务编排 |
+| `app/domain/semantic_ast.py` | SQL AST 字段、指标、表和关联元信息辅助 | 不负责整体校验决策 |
+| `app/domain/semantic_filters.py` | 查询筛选与指标必需条件的 AST 匹配 | 不执行 SQL |
+| `app/domain/semantic_order.py` | 排序、关联和数字字面量匹配 | 不执行 SQL |
+| `app/evaluation/` | 隔离 fixture、意图/结果比较、执行和报告 | 不调用生产数据库 |
 | `app/infrastructure/query_executor.py` | 数据库只读执行原语 | 不替代业务安全/语义校验 |
 
 ## 5. 关键设计决策
@@ -232,12 +352,13 @@ SQL 修复预算仍保持项目原有规则：每项分析最多一次确定性�
 
 ```text
 app/
-├── api/             # FastAPI app、中间件和 HTTP 路由；main.py 是兼容入口
+├── api/             # FastAPI app、中间件和按资源拆分的 HTTP 路由；main.py 是唯一入口
 ├── domain/          # schemas、SQL guard、语义校验、指标目录、Prompt、Schema 检索
 ├── infrastructure/  # MySQL、查询执行、历史、会话、保存视图、Excel、Schema refresh
-├── workflows/       # Text2SQL Planner、经营建议等应用工作流
+├── workflows/       # Text2SQL 子包（契约/上下文/Planner/筛选）和经营建议等应用工作流
 ├── tools/           # 应用自有工具（只读 SQL）
 ├── harness/         # 通用上下文、模型、工具运行时、Workflow、Trace、存储工具
+├── evaluation/      # 固定题集、评测执行、结果比较与报告
 └── static/          # 单页前端
 ```
 
@@ -248,7 +369,7 @@ app/
 - `infrastructure` 可以依赖 `domain`、`harness` 和公共配置。
 - `domain` 不依赖 `infrastructure`、`workflows`、`tools`。
 - `harness` 只依赖自身和公共配置，不导入任何 Text2SQL 领域、基础设施或工具模块。
-- `app/main.py`、`app/schemas.py`、`app/database.py` 等旧路径只是兼容 alias，新代码使用 canonical 路径。
+- 应用入口为 `app.api.main:app`。`app/api/routes/` 按资源组织路由；不保留旧模块路径兼容 alias。
 
 自动化边界检查位于 `tests/test_architecture_boundaries.py`。
 
@@ -261,3 +382,8 @@ app/
 - 运行时配置校验只接受 MySQL 连接串。
 - 建库、最小权限、Docker 持久化和验证步骤见 `docs/MYSQL_OPERATIONS.md`。
 - 自动化测试和离线评测使用隔离临时夹具，不读写运行中的 MySQL 业务库。
+
+
+## 10. 代码组织约定
+
+HTTP 接口按资源放在 `app/api/routes/`；FastAPI 实例及请求 Trace 中间件集中在 `app/api/main.py`。语义 SQL 验证拆为 AST 取值、筛选匹配、排序/关联和对外校验入口。Text2SQL 工作流按契约、上下文、计划生成和常用视图筛选解析拆分。评测包分别维护隔离题集/临时数据库、意图与结果比较、执行和报告。`app/` 根目录不保留已迁移模块的兼容别名，ASGI 入口统一为 `app.api.main:app`。
