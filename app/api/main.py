@@ -6,10 +6,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes import metadata, query, saved_views
+from app.api.routes.query import query as query_route
+from app.config import get_settings
+from app.domain.schemas import QueryRequest
 from app.harness.observability import (
     get_trace_store,
     reset_current_trace,
@@ -17,6 +20,7 @@ from app.harness.observability import (
     trace_event,
 )
 from app.infrastructure.database import refresh_schema
+from app.infrastructure.wecom_aibot import WeComAibotClient, WeComQueryError
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +32,29 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         refresh_schema()
     except SQLAlchemyError:
         logger.exception("应用启动时读取数据库 Schema 失败；后续 Schema 请求会重试。")
-    yield
+    settings = get_settings()
+
+    async def handle_wecom_query(question: str, session_id: str):
+        try:
+            return await query_route(
+                QueryRequest(question=question, session_id=session_id)
+            )
+        except HTTPException as error:
+            raise WeComQueryError from error
+
+    wecom_bot = WeComAibotClient(
+        bot_id=settings.wecom_bot_id,
+        secret=settings.wecom_bot_secret,
+        allowed_user_ids=settings.wecom_allowed_user_ids,
+        ws_url=settings.wecom_bot_ws_url,
+        autostart=settings.wecom_aibot_autostart,
+        query_handler=handle_wecom_query,
+    )
+    wecom_bot.start()
+    try:
+        yield
+    finally:
+        await wecom_bot.stop()
 
 
 app = FastAPI(title="Text2SQL API", version="0.4.0", lifespan=lifespan)

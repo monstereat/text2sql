@@ -48,10 +48,16 @@ def execute_readonly(
         try:
             # 有 parameters 时，:参数名 是占位符，筛选值交给驱动绑定，不能拼入 SQL。
             # 没有参数时直接执行 SQL，避免 JSON 文本中的冒号被 text() 当成占位符。
+            # MySQL 的 format/pyformat 驱动会再做一次百分号插值，字面量 % 需先加倍。
             result = (
                 connection.execute(text(sql), parameters)
                 if parameters
-                else connection.exec_driver_sql(sql)
+                else connection.exec_driver_sql(
+                    sql.replace("%", "%%")
+                    if engine.dialect.name == "mysql"
+                    and engine.dialect.paramstyle in {"format", "pyformat"}
+                    else sql
+                )
             )
             columns = list(result.keys())
             # row._mapping 像字典一样按列名取值；下面把每行转换成前端能接收的字典。

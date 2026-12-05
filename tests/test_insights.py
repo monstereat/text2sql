@@ -30,6 +30,19 @@ def test_business_insight_request_survives_clarification_turn() -> None:
     assert not insights.conversation_requests_business_insights("最近一个月", [])
 
 
+@pytest.mark.parametrize(
+    "question",
+    [
+        "按月份统计销售额并做行情分析",
+        "分析本月销售行情",
+        "查看市场行情怎么样",
+        "分析市场情况并给出建议",
+    ],
+)
+def test_market_analysis_requests_grounded_business_insights(question: str) -> None:
+    assert insights.requests_business_insights(question)
+
+
 class _FakeModelResult:
     def __init__(self, content: str) -> None:
         self.content = content

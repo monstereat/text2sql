@@ -53,6 +53,7 @@ class InsightReviewOutput(BaseModel):
 _BUSINESS_INSIGHT_REQUEST = re.compile(
     r"营销.{0,12}(建议|策略|方案)|经营建议|经营策略|业务建议|运营建议|运营策略|"
     r"数据优化建议|数据优化策略|优化建议|优化策略|优化方案|增长建议|"
+    r"行情.{0,6}(分析|趋势|怎么样|如何)|(?:分析|趋势).{0,6}行情|市场分析|市场趋势|"
     r"提出.{0,8}(建议|策略|方案)|给.{0,8}(建议|策略|方案)|"
     r"如何(提升|改进|优化)|怎么(提升|改进|优化)|"
     r"recommend(?:ations?)?|marketing (?:advice|strategy)|business (?:insights?|strategy)",

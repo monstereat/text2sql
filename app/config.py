@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     trace_max_runs: int = Field(default=200, ge=10, le=5000)
     # Optional JSONL persistence for finished metadata-only traces.
     trace_log_path: str = ""
+    wecom_bot_id: str = ""
+    wecom_bot_secret: str = ""
+    # Explicit opt-in prevents accidental live connections during local startup.
+    wecom_aibot_autostart: bool = False
+    # Comma-separated enterprise WeCom UserIDs; empty means deny all.
+    wecom_allowed_user_ids: str = ""
+    wecom_bot_ws_url: str = "wss://openws.work.weixin.qq.com"
     schema_context_max_tables: int = Field(default=20, ge=1, le=200)
     # Tool outputs larger than this are optionally written to an artifact store.
     tool_output_max_chars: int = Field(default=8000, ge=1000, le=1000000)

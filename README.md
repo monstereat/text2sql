@@ -191,11 +191,17 @@ python scripts/refresh_schema.py \
 - `TRACE_MAX_RUNS`、`TRACE_LOG_PATH`：进程内 Trace 保留数量，以及可选的 JSONL 持久化路径。
 - `TOOL_POLICY_MODE`、`TOOL_ALLOWLIST`：`read_only|auto|deny_all` 工具策略和逗号分隔的 allowlist。
 - `TOOL_OUTPUT_MAX_CHARS`、`ARTIFACT_DIR`：超过阈值的工具结果写入 Artifact 目录；`ARTIFACT_DIR` 留空时只记录结果大小，不落盘。
+- `WECOM_BOT_ID`、`WECOM_BOT_SECRET`：企业微信智能机器人凭据；仅从运行环境读取。
+- `WECOM_AIBOT_AUTOSTART`：显式设为 `true` 才连接企业微信，默认关闭。
+- `WECOM_ALLOWED_USER_IDS`：允许使用机器人的企业微信 UserID，多个值用逗号分隔；未配置时拒绝所有消息，设为 `*` 时允许所有能向机器人发送消息的账号。
+- `WECOM_BOT_WS_URL`：企业微信 AIBot WebSocket 地址，默认使用官方长连接地址。
 - `QUERY_TIMEOUT_SECONDS`、`QUERY_MAX_ROWS`：查询超时和默认行数上限。
 - `QUERY_REGISTRY_PATH`：高频查询模板 YAML 文件路径。
 - `SEMANTIC_CATALOG_PATH`：唯一业务指标口径 YAML 文件路径。表、字段和外键关系只从实时数据库 Schema 读取；指标依赖的表由指标表达式得出。
 
 MySQL 驱动 `pymysql` 已作为运行依赖安装，运行时连接串必须使用 MySQL。
+
+启用企业微信机器人前，在运行环境中设置 BotID、Secret、`WECOM_AIBOT_AUTOSTART=true` 和 `WECOM_ALLOWED_USER_IDS`，然后重启 Text2SQL。若希望所有能向机器人发送消息的账号都能使用，将 `WECOM_ALLOWED_USER_IDS` 设为 `*`；这会对这些账号开放业务数据查询与分析。群聊中先在输入框输入 `@` 并从候选项中点选 `tosql`，再发送“按月份统计销售额并做行情分析”（`@rag` 前缀仍兼容）；机器人会先确认收到，再返回摘要、最多 5 行结果和基于查询证据的经营/市场分析。复制来的 `@tosql` 字符串只是普通文本，企业微信不会据此触发群聊回调；需要点选真实的机器人提及后，可以粘贴问题正文。单聊中可直接粘贴整段问题。机器人只分析当前业务库里能查到的数据，不提供实时股票或证券行情；业务库仍只读。实际 `.env` 由部署者自行配置，本项目不会自动写入凭据。
 
 高频问题可在 `query_registry.yaml` 中配置为固定 SQL 模板，通过 `match_phrases` 完整匹配问题后直接执行，避免带额外筛选条件的问题误用静态模板；其他问题走模型生成 SQL 的长尾路径。修改 YAML 后重启服务以重新加载目录。
 

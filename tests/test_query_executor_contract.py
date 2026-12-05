@@ -1,3 +1,5 @@
+from unittest.mock import MagicMock
+
 import pytest
 
 from app.domain.sql_guard import SQLValidationError, validate_select
@@ -65,6 +67,21 @@ def test_actual_parameters_remain_bound_and_are_never_sql_interpolated(engine):
     assert rows == [{"label": value, "data": None}]
     _, count, _ = execute_readonly(engine, "SELECT COUNT(*) AS n FROM orders", 500, 5)
     assert count == [{"n": 4}]
+
+
+def test_mysql_driver_escapes_percent_literals_without_parameters():
+    engine = MagicMock()
+    engine.dialect.name = "mysql"
+    engine.dialect.paramstyle = "format"
+    connection = engine.connect.return_value.__enter__.return_value
+    result = connection.exec_driver_sql.return_value
+    result.keys.return_value = []
+    result.fetchmany.return_value = []
+    sql = "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month FROM orders"
+
+    execute_readonly(engine, sql, 10, 5)
+
+    assert connection.exec_driver_sql.call_args_list[-1].args[0] == sql.replace("%", "%%")
 
 
 def test_json_wrapping_does_not_hide_a_side_effect_function():

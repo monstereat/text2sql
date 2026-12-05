@@ -2,9 +2,19 @@
 
 ## 当前阶段
 
-Phase 35：系统架构总览图——已完成并通过文档差异检查
+Phase 40：记录企业微信群聊提及限制——真实 @ 提及可正常下发，纯文本 @ 不会触发平台回调
 
 ## 已完成
+
+- [x] Phase 40：核对企业微信智能机器人接收消息协议，群聊文本仅在真实 @ 机器人的消息中触发回调；复制的 `@tosql` 纯文本不会送达长连接。README 已说明在群聊先从提及候选中选机器人，再粘贴问题正文。平台未提供普通群消息回调，因此服务端无法单独补出该能力。
+
+- [x] Phase 39：按企业微信 SDK 的确认帧匹配方式等待 `aibot_respond_msg` / `aibot_send_msg` 确认，修正最终消息的 `req_id` 与请求体字段；MySQL format/pyformat 无参数查询转义字面量 `%`，使 `DATE_FORMAT(..., '%Y-%m')` 可正常执行。错误日志只记录异常类型与代码位置，不记录问题文本或密钥。
+
+- [x] Phase 38：群消息支持 `@tosql` 前缀并保留 `@rag` 兼容；为 `websockets` 自动代理补充 `python-socks[asyncio]` 项目依赖，增加连接启动与订阅状态日志。企业微信订阅握手返回 `errcode=0`。
+
+- [x] Phase 37：`WECOM_ALLOWED_USER_IDS=*` 时允许所有向机器人发送消息的账号使用；留空继续拒绝全部消息，普通逗号分隔 UserID 白名单行为不变。README 与 `.env.example` 已说明全员模式。
+
+- [x] Phase 36：迁入企业微信 AIBot WebSocket 长连接、订阅、心跳、断线重连、欢迎/快速回复、消息去重和 UserID 白名单；通过 FastAPI lifespan 调用现有只读 Text2SQL 查询，为每个用户/群隔离会话，并异步返回最多 5 行结果及证据型分析。机器人默认关闭，未接入外部证券行情源或业务库写入。
 
 - [x] 对齐运营助手技术实施方案：AI 查询单项修复预算改为 `SQL_MAX_REPAIRS` 可配置（默认 2），修复预算在语义、执行和结果结构错误间共享，修复 SQL 重新通过安全与语义校验；`tests/test_query_v2.py` 10 项通过，Ruff 与 `git diff --check` 通过。
 
@@ -119,6 +129,15 @@ Phase 35：系统架构总览图——已完成并通过文档差异检查
 - 无。
 
 ## 最近验证
+
+- Phase 36（2026-12-05）：878 项 pytest 全部通过；Ruff、Python 编译和 `git diff --check` 通过；Harness 行为评测 3/3，Mock 查询 200/200、澄清 8/8、SQL 安全 420/420。新增机器人协议与查询闭环 7 项、行情分析意图回归 4 项。完整套件使用已获准网络访问加载缺失的 tiktoken 公共编码文件；真实企业微信账号联调未运行，需由部署环境配置凭据和 UserID 白名单。
+- Phase 37（2026-12-05）：新增 `*` 全员发送者模式回归；879 项 pytest、Ruff、Python 编译、Harness 行为评测 3/3 和 `git diff --check` 通过。真实企业微信账号联调尚未运行。
+- Phase 38（2026-12-05）：`@tosql` 前缀回归、SOCKS 代理依赖与连接日志验证；880 项 pytest、Ruff、Python 编译、Harness 3/3、`git diff --check` 通过。真实订阅握手 `errcode=0`，`/health` 返回 200；群内发送和最终回复待用户验证。
+- Phase 39（2026-12-05）：882 项 pytest、Ruff、Python 编译、Harness 3/3、`git diff --check` 通过；本地 API 对“按月份统计销售额并分析变化”返回 HTTP 200，确认 MySQL `%Y-%m` 执行问题已修复。重启后企业微信订阅日志为 accepted，待新群消息确认最终回包。
+- Phase 40（2026-12-05）：企业微信回调日志确认当前 BotID 收到群聊消息且最终回复获确认；协议文档列出的群聊触发场景要求 @ 智能机器人，不包含普通群文本。README 已补充真实提及与复制文本的区别；`git diff --check` 通过。
+
+- 问答文档易读性调整：为第 4–10 题分别添加一句记忆总结；`git diff --check` 通过。
+- 新增 `Text2SQL_运营助手_问题解答.md`：依据当前 Planner、SQL AST/语义/结果校验、权限边界和评测实现，回答运营助手 query 构建、安全与幻觉、意图识别、复合意图和非查询需求；`git diff --check` 通过。
 
 - Phase 35（2026-11-19）文档检查：系统总览图对照当前目录和模块职责绘制；`git diff --check` 通过。未运行测试套件（本次仅修改架构文档）。
 
