@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     # Comma-separated enterprise WeCom UserIDs; empty means deny all.
     wecom_allowed_user_ids: str = ""
     wecom_bot_ws_url: str = "wss://openws.work.weixin.qq.com"
+    wecom_group_poll_enabled: bool = False
+    wecom_group_poll_chat_ids: str = ""
+    wecom_group_poll_interval_seconds: int = Field(default=10, ge=3, le=60)
+    wecom_cli_command: str = "wecom-cli"
+    wecom_cli_config_dir: str = ""
     schema_context_max_tables: int = Field(default=20, ge=1, le=200)
     # Tool outputs larger than this are optionally written to an artifact store.
     tool_output_max_chars: int = Field(default=8000, ge=1000, le=1000000)

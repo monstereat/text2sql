@@ -7,15 +7,19 @@ import hashlib
 import json
 import logging
 import re
+import shlex
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import websockets
 
 from app.domain.schemas import QueryResponse
+from app.infrastructure.wecom_group_poller import WeComCliGroupMessageReader
 
 # Uvicorn configures this logger explicitly; connection and callback status must
 # be visible in the local server console without logging message contents.
@@ -29,6 +33,9 @@ MAX_REPLY_CHARS = 1_800
 MAX_DISPLAY_ROWS = 5
 DISCONNECT_COOLDOWN_SECONDS = 10
 ACK_TIMEOUT_SECONDS = 10
+GROUP_POLL_OVERLAP_SECONDS = 10
+CROSS_CHANNEL_DEDUPE_SECONDS = 15
+SHANGHAI_TZ = ZoneInfo("Asia/Shanghai")
 
 QueryHandler = Callable[[str, str], Awaitable[QueryResponse]]
 
@@ -49,6 +56,18 @@ def parse_allowed_user_ids(value: str) -> frozenset[str]:
     """Parse a comma-separated UserID allowlist; ``*`` allows every sender."""
 
     return frozenset(user_id.strip() for user_id in value.split(",") if user_id.strip())
+
+
+def parse_poll_chat_ids(value: str) -> tuple[str, ...]:
+    """Parse an explicit, comma-separated group-chat allowlist."""
+
+    return tuple(dict.fromkeys(chat_id.strip() for chat_id in value.split(",") if chat_id.strip()))
+
+
+def is_tosql_mention(text: str) -> bool:
+    """Match only the literal @tosql prefix used by the polling fallback."""
+
+    return re.match(r"^\s*@tosql(?:\s|[:：]|$)", text, flags=re.IGNORECASE) is not None
 
 
 def strip_bot_mention(text: str) -> str:
@@ -88,8 +107,14 @@ def build_ping_frame() -> str:
     )
 
 
-def build_respond_frame(req_id: str, content: str) -> str:
-    """Build the short, callback-bound acknowledgement used before query work."""
+def build_respond_frame(
+    req_id: str,
+    content: str,
+    *,
+    stream_id: str | None = None,
+    finish: bool = True,
+) -> str:
+    """Build a callback-bound stream frame; updates reuse the same stream ID."""
 
     return json.dumps(
         {
@@ -97,7 +122,11 @@ def build_respond_frame(req_id: str, content: str) -> str:
             "headers": {"req_id": req_id},
             "body": {
                 "msgtype": "stream",
-                "stream": {"id": uuid4().hex, "finish": True, "content": content},
+                "stream": {
+                    "id": stream_id or uuid4().hex,
+                    "finish": finish,
+                    "content": content,
+                },
             },
         },
         ensure_ascii=False,
@@ -221,6 +250,11 @@ class WeComAibotClient:
         reconnect_base_seconds: float = 1.0,
         reconnect_max_seconds: float = 60.0,
         disconnect_cooldown_seconds: float = DISCONNECT_COOLDOWN_SECONDS,
+        group_poll_enabled: bool = False,
+        group_poll_chat_ids: str = "",
+        group_poll_interval_seconds: int = 10,
+        cli_command: str = "wecom-cli",
+        cli_config_dir: str = "",
     ) -> None:
         self.bot_id = bot_id.strip()
         self.secret = secret
@@ -232,6 +266,29 @@ class WeComAibotClient:
         self.reconnect_base_seconds = reconnect_base_seconds
         self.reconnect_max_seconds = reconnect_max_seconds
         self.disconnect_cooldown_seconds = disconnect_cooldown_seconds
+        self.group_poll_enabled = group_poll_enabled
+        self.group_poll_chat_ids = parse_poll_chat_ids(group_poll_chat_ids)
+        self.group_poll_interval_seconds = group_poll_interval_seconds
+        self.cli_config_dir = cli_config_dir.strip()
+        self._group_message_reader: WeComCliGroupMessageReader | None = None
+        if self.group_poll_enabled:
+            if not self.group_poll_chat_ids or not self.cli_config_dir:
+                logger.warning(
+                    "WeCom group polling is disabled: CLI config or group allowlist is missing."
+                )
+            else:
+                try:
+                    if shlex.split(cli_command):
+                        self._group_message_reader = WeComCliGroupMessageReader(
+                            command=cli_command,
+                            config_dir=self.cli_config_dir,
+                        )
+                    else:
+                        logger.warning(
+                            "WeCom group polling is disabled: CLI command is empty."
+                        )
+                except ValueError:
+                    logger.warning("WeCom group polling is disabled: CLI command is invalid.")
         self._stop_event = asyncio.Event()
         self._runner: asyncio.Task[None] | None = None
         self._websocket: Any | None = None
@@ -240,6 +297,8 @@ class WeComAibotClient:
         self._query_semaphore = asyncio.Semaphore(4)
         self._message_tasks: set[asyncio.Task[None]] = set()
         self._seen_messages: OrderedDict[str, float] = OrderedDict()
+        self._recent_cross_channel_messages: OrderedDict[str, tuple[float, str]] = OrderedDict()
+        self._poll_cursors: dict[str, datetime] = {}
         self._retry_cooldown_seconds = 0.0
         self._subscribed_this_attempt = False
 
@@ -255,6 +314,12 @@ class WeComAibotClient:
         if not self.allowed_user_ids:
             logger.warning("WeCom AIBot remains disabled: UserID allowlist is empty.")
             return False
+        if self._group_message_reader is not None:
+            logger.info(
+                "WeCom group polling enabled (configured_groups=%s, interval_seconds=%s).",
+                len(self.group_poll_chat_ids),
+                self.group_poll_interval_seconds,
+            )
         if self._runner and not self._runner.done():
             return True
         self._stop_event.clear()
@@ -319,6 +384,7 @@ class WeComAibotClient:
     async def _connect_once(self) -> None:
         subscribe_req_id = uuid4().hex
         ping_task: asyncio.Task[None] | None = None
+        group_poll_task: asyncio.Task[None] | None = None
         self._subscribed_this_attempt = False
         try:
             async with websockets.connect(self.ws_url, ping_interval=None) as websocket:
@@ -340,6 +406,11 @@ class WeComAibotClient:
                             self._subscribed_this_attempt = True
                             logger.info("WeCom AIBot subscription accepted.")
                             ping_task = asyncio.create_task(self._ping_loop(websocket))
+                            if self._group_message_reader is not None:
+                                group_poll_task = asyncio.create_task(
+                                    self._poll_group_messages(websocket),
+                                    name="wecom-aibot-group-poll",
+                                )
                         continue
 
                     headers = frame.get("headers")
@@ -409,6 +480,123 @@ class WeComAibotClient:
             if ping_task:
                 ping_task.cancel()
                 await asyncio.gather(ping_task, return_exceptions=True)
+            if group_poll_task:
+                group_poll_task.cancel()
+                await asyncio.gather(group_poll_task, return_exceptions=True)
+
+    async def _poll_group_messages(self, websocket: Any) -> None:
+        reader = self._group_message_reader
+        if reader is None:
+            return
+
+        interval = max(3, self.group_poll_interval_seconds)
+        now = datetime.now(SHANGHAI_TZ)
+        for chat_id in self.group_poll_chat_ids:
+            self._poll_cursors.setdefault(chat_id, now - timedelta(seconds=interval))
+
+        while not self._stop_event.is_set():
+            end = datetime.now(SHANGHAI_TZ)
+            for chat_id in self.group_poll_chat_ids:
+                cursor = self._poll_cursors[chat_id]
+                begin = max(
+                    cursor - timedelta(seconds=GROUP_POLL_OVERLAP_SECONDS),
+                    end - timedelta(days=6, hours=23),
+                )
+                try:
+                    messages = await reader.list_messages(
+                        chat_id=chat_id,
+                        begin_time=begin.strftime("%Y-%m-%d %H:%M:%S"),
+                        end_time=end.strftime("%Y-%m-%d %H:%M:%S"),
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+                    logger.warning(
+                        "WeCom group polling failed (error_type=%s, code=%s).",
+                        type(error).__name__,
+                        getattr(error, "code", None),
+                    )
+                    continue
+
+                for message in messages:
+                    try:
+                        await self._handle_polled_message(websocket, chat_id, message)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as error:  # noqa: BLE001
+                        logger.warning(
+                            "WeCom polled message handling failed (error_type=%s).",
+                            type(error).__name__,
+                        )
+                self._poll_cursors[chat_id] = end
+
+            try:
+                await asyncio.wait_for(self._stop_event.wait(), timeout=interval)
+            except TimeoutError:
+                pass
+
+    async def _handle_polled_message(
+        self,
+        websocket: Any,
+        chat_id: str,
+        message: dict[str, Any],
+    ) -> None:
+        sender = str(message.get("userid") or "")
+        if not sender:
+            return
+        if "*" not in self.allowed_user_ids and sender not in self.allowed_user_ids:
+            return
+        if message.get("msg_type") != "text":
+            return
+        text_payload = message.get("text")
+        if not isinstance(text_payload, dict):
+            return
+        text = str(text_payload.get("content") or "")
+        if not is_tosql_mention(text):
+            return
+
+        send_time = str(message.get("send_time") or "")
+        message_digest = hashlib.sha256(
+            f"{chat_id}\0{sender}\0{send_time}\0{text}".encode()
+        ).hexdigest()
+        dedupe_key = f"poll:{message_digest}"
+        if self._is_duplicate(dedupe_key):
+            return
+
+        content_digest = self._content_fingerprint(chat_id, sender, text)
+        if self._is_cross_channel_duplicate(content_digest, "poll"):
+            return
+
+        try:
+            question = strip_bot_mention(text)
+            if not question:
+                await self._send_chat_notice(
+                    websocket,
+                    chat_id,
+                    "请补充问题，例如：@tosql 按月份统计销售额并做行情分析。",
+                )
+                return
+            if len(question) > 2_000:
+                await self._send_chat_notice(
+                    websocket,
+                    chat_id,
+                    "问题请控制在 2000 个字符以内。",
+                )
+                return
+
+            await self._query_and_reply(
+                websocket,
+                chat_id,
+                sender,
+                question,
+                callback_req_id=None,
+            )
+        except BaseException:
+            self._seen_messages.pop(dedupe_key, None)
+            recent = self._recent_cross_channel_messages.get(content_digest)
+            if recent and recent[1] == "poll":
+                self._recent_cross_channel_messages.pop(content_digest, None)
+            raise
 
     async def _ping_loop(self, websocket: Any) -> None:
         while not self._stop_event.is_set():
@@ -455,9 +643,45 @@ class WeComAibotClient:
             await self._send_respond(websocket, req_id, "问题请控制在 2000 个字符以内。")
             return
 
-        await self._send_respond(websocket, req_id, "已收到，正在查询并整理分析。")
-        logger.info("WeCom AIBot accepted a message for query processing.")
         chat_id = str(body.get("chatid") or sender)
+        content = str(text or "")
+        if body.get("chattype") == "group" and is_tosql_mention(content):
+            fingerprint = self._content_fingerprint(chat_id, sender, content)
+            if self._is_cross_channel_duplicate(fingerprint, "websocket"):
+                await self._send_respond(
+                    websocket,
+                    req_id,
+                    "已收到，正在查询并整理分析。",
+                )
+                return
+
+        await self._query_and_reply(websocket, chat_id, sender, question, callback_req_id=req_id)
+
+    async def _query_and_reply(
+        self,
+        websocket: Any,
+        chat_id: str,
+        sender: str,
+        question: str,
+        *,
+        callback_req_id: str | None,
+    ) -> None:
+        acknowledgement = "已收到，正在查询并整理分析。"
+        stream_id = uuid4().hex if callback_req_id else None
+        if callback_req_id:
+            await self._send_respond(
+                websocket,
+                callback_req_id,
+                acknowledgement,
+                stream_id=stream_id,
+                finish=False,
+            )
+        else:
+            await self._send_with_ack(
+                websocket,
+                build_send_msg_frame(chat_id, acknowledgement),
+            )
+        logger.info("WeCom AIBot accepted a message for query processing.")
         session_id = make_session_id(chat_id, sender)
         async with self._query_semaphore:
             try:
@@ -482,13 +706,19 @@ class WeComAibotClient:
                 )
                 reply = "查询失败，请检查问题是否清楚，或联系管理员查看服务状态。"
         try:
-            await self._send_with_ack(
-                websocket,
-                build_send_msg_frame(
-                    chat_id,
+            if callback_req_id:
+                await self._send_respond(
+                    websocket,
+                    callback_req_id,
                     reply,
-                ),
-            )
+                    stream_id=stream_id,
+                    finish=True,
+                )
+            else:
+                await self._send_with_ack(
+                    websocket,
+                    build_send_msg_frame(chat_id, reply),
+                )
             logger.info("WeCom AIBot final reply acknowledged by WeCom.")
         except (
             websockets.exceptions.WebSocketException,
@@ -502,6 +732,31 @@ class WeComAibotClient:
                 type(error).__name__,
                 getattr(error, "errcode", None),
             )
+
+    async def _send_chat_notice(self, websocket: Any, chat_id: str, content: str) -> None:
+        await self._send_with_ack(websocket, build_send_msg_frame(chat_id, content))
+
+    def _is_cross_channel_duplicate(self, fingerprint: str, channel: str) -> bool:
+        now = time.monotonic()
+        while self._recent_cross_channel_messages:
+            first_key, (first_seen, _first_channel) = next(
+                iter(self._recent_cross_channel_messages.items())
+            )
+            if now - first_seen <= CROSS_CHANNEL_DEDUPE_SECONDS:
+                break
+            self._recent_cross_channel_messages.pop(first_key)
+
+        previous = self._recent_cross_channel_messages.pop(fingerprint, None)
+        if previous and previous[1] != channel:
+            return True
+        self._recent_cross_channel_messages[fingerprint] = (now, channel)
+        while len(self._recent_cross_channel_messages) > REPLAY_MAX_ENTRIES:
+            self._recent_cross_channel_messages.popitem(last=False)
+        return False
+
+    @staticmethod
+    def _content_fingerprint(chat_id: str, sender: str, content: str) -> str:
+        return hashlib.sha256(f"{chat_id}\0{sender}\0{content}".encode()).hexdigest()
 
     def _is_duplicate(self, msg_id: str) -> bool:
         now = time.monotonic()
@@ -517,8 +772,24 @@ class WeComAibotClient:
             self._seen_messages.popitem(last=False)
         return False
 
-    async def _send_respond(self, websocket: Any, req_id: str, content: str) -> None:
-        await self._send_with_ack(websocket, build_respond_frame(req_id, content))
+    async def _send_respond(
+        self,
+        websocket: Any,
+        req_id: str,
+        content: str,
+        *,
+        stream_id: str | None = None,
+        finish: bool = True,
+    ) -> None:
+        await self._send_with_ack(
+            websocket,
+            build_respond_frame(
+                req_id,
+                content,
+                stream_id=stream_id,
+                finish=finish,
+            ),
+        )
 
     async def _send_with_ack(self, websocket: Any, payload: str) -> None:
         frame = json.loads(payload)

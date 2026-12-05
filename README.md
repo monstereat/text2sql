@@ -201,7 +201,11 @@ python scripts/refresh_schema.py \
 
 MySQL 驱动 `pymysql` 已作为运行依赖安装，运行时连接串必须使用 MySQL。
 
-启用企业微信机器人前，在运行环境中设置 BotID、Secret、`WECOM_AIBOT_AUTOSTART=true` 和 `WECOM_ALLOWED_USER_IDS`，然后重启 Text2SQL。若希望所有能向机器人发送消息的账号都能使用，将 `WECOM_ALLOWED_USER_IDS` 设为 `*`；这会对这些账号开放业务数据查询与分析。群聊中先在输入框输入 `@` 并从候选项中点选 `tosql`，再发送“按月份统计销售额并做行情分析”（`@rag` 前缀仍兼容）；机器人会先确认收到，再返回摘要、最多 5 行结果和基于查询证据的经营/市场分析。复制来的 `@tosql` 字符串只是普通文本，企业微信不会据此触发群聊回调；需要点选真实的机器人提及后，可以粘贴问题正文。单聊中可直接粘贴整段问题。机器人只分析当前业务库里能查到的数据，不提供实时股票或证券行情；业务库仍只读。实际 `.env` 由部署者自行配置，本项目不会自动写入凭据。
+启用企业微信机器人前，在运行环境中设置 BotID、Secret、`WECOM_AIBOT_AUTOSTART=true` 和 `WECOM_ALLOWED_USER_IDS`，然后重启 Text2SQL。若希望所有能向机器人发送消息的账号都能使用，将 `WECOM_ALLOWED_USER_IDS` 设为 `*`；这会对这些账号开放业务数据查询与分析。群聊真实 @ `tosql` 后，机器人先显示处理中状态，完成后在同一个回复气泡里替换成最终结果；`@rag` 前缀仍由长连接兼容处理。复制来的普通文本 `@tosql` 不会触发长连接回调；可选群消息轮询能处理这类文本，但默认关闭，只读取 `WECOM_GROUP_POLL_CHAT_IDS` 明确列出的群。轮询没有原始回调上下文，回复会作为普通新消息发送，不能更新真实 @ 回复气泡。
+
+启用群消息轮询时，在运行环境中设置 `WECOM_GROUP_POLL_ENABLED=true`、`WECOM_GROUP_POLL_CHAT_IDS`（逗号分隔的群会话 ID）、`WECOM_CLI_CONFIG_DIR`（已绑定 tosql 的 wecom-cli 配置目录）和 `WECOM_CLI_COMMAND`（默认 `wecom-cli`），然后重启服务。群 ID 使用同一 CLI 配置查询群列表所得的 `chat_id`，查询参数按 CLI 的群列表 schema 提供。轮询间隔由 `WECOM_GROUP_POLL_INTERVAL_SECONDS` 控制，默认 10 秒；只处理以 `@tosql` 开头的文本，并沿用 `WECOM_ALLOWED_USER_IDS`。CLI 需有读取会话消息的权限。企微 CLI 只提供近 7 天消息且没有稳定消息 ID，程序用群、发送人、时间和正文指纹去重；重叠窗口或重复消息存在少量误合并风险。轮询不会记录消息正文到应用日志。
+
+机器人只分析当前业务库里能查到的数据，不提供实时股票或证券行情；业务库仍只读。实际 `.env` 由部署者自行配置，本项目不会自动写入凭据。
 
 高频问题可在 `query_registry.yaml` 中配置为固定 SQL 模板，通过 `match_phrases` 完整匹配问题后直接执行，避免带额外筛选条件的问题误用静态模板；其他问题走模型生成 SQL 的长尾路径。修改 YAML 后重启服务以重新加载目录。
 

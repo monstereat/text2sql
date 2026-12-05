@@ -49,6 +49,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         ws_url=settings.wecom_bot_ws_url,
         autostart=settings.wecom_aibot_autostart,
         query_handler=handle_wecom_query,
+        group_poll_enabled=getattr(settings, "wecom_group_poll_enabled", False),
+        group_poll_chat_ids=getattr(settings, "wecom_group_poll_chat_ids", ""),
+        group_poll_interval_seconds=getattr(
+            settings, "wecom_group_poll_interval_seconds", 10
+        ),
+        cli_command=getattr(settings, "wecom_cli_command", "wecom-cli"),
+        cli_config_dir=getattr(settings, "wecom_cli_config_dir", ""),
     )
     wecom_bot.start()
     try:

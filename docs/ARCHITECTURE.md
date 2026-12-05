@@ -28,6 +28,8 @@ flowchart TB
 
     subgraph SERVICE[Python + FastAPI 应用]
         API[FastAPI 入口<br/>请求校验 / traceId / 生命周期]
+        WECHAT[WeCom AIBot 适配器<br/>长连接回调 / 可选群消息轮询]
+        WECOMCLI[官方 wecom-cli 子进程<br/>仅读取配置的群]
         ROUTER{资源路由}
         QUERY[问数 API 与确定性编排<br/>模板命中 / 单次修复 / 部分成功]
         SAVED[常用视图 API<br/>保存 / 运行 / 分页 / 导出]
@@ -55,9 +57,14 @@ flowchart TB
     BIZDB[(业务 MySQL<br/>应用查询账号只读)]
     STATEDB[(MySQL state schema<br/>会话与查询历史)]
     VIEWFILE[(data/saved_views.json<br/>共享常用视图 DSL)]
+    WECOMAPI[企业微信 AIBot / 群聊消息 API]
 
     WEB -->|HTTP JSON| API
     API --> ROUTER
+    WECOMAPI <-->|AIBot WebSocket| WECHAT
+    WECHAT -->|同一查询处理器| QUERY
+    WECHAT -->|按时间窗口调用| WECOMCLI
+    WECOMCLI <-->|chat.messages.list| WECOMAPI
     ROUTER --> QUERY
     ROUTER --> SAVED
     ROUTER --> META
@@ -109,6 +116,8 @@ flowchart TB
     GATEWAY -.-> TRACE
     TOOL -.-> TRACE
     TRACE --> META
+
+群消息轮询默认关闭，启用时只查询配置的群会话 ID，并复用 AIBot 的发送者允许列表与 Text2SQL 查询处理器。真实 @ 回调使用同一 `req_id` 与 `stream.id` 先发送处理中状态，再用最终结果结束流，因此更新同一个回复气泡；轮询没有入站回调 `req_id`，只能通过主动发送接口发普通新消息。官方 CLI 查询限最近 7 天且消息不含稳定 ID，因此轮询使用有重叠的时间窗口和短期内容指纹去重，不保存群消息正文。
 
     subgraph OFFLINE[离线评测与回归]
         EVALCLI[scripts/evaluate.py / evaluate_harness.py]
